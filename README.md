@@ -4,6 +4,16 @@
 > **Curso:** SI642 - Finanzas e Ingeniería Económica  
 > **Ciclo Académico:** 2026-20  
 > **Grupo:** 2 &bull; Sección: 7691  
+> **Aplicación Desplegada en Vivo:** [https://frantz.pythonanywhere.com/login](https://frantz.pythonanywhere.com/login)  
+
+---
+
+## Acceso en Línea (Producción)
+
+La aplicación se encuentra desplegada y operativa en la nube mediante **PythonAnywhere** (Flask + WSGI + SQLite):
+
+* **URL de acceso directo:** [https://frantz.pythonanywhere.com/login](https://frantz.pythonanywhere.com/login)
+* **Guía de despliegue y actualización:** Ver [`DEPLOY.md`](./DEPLOY.md)
 
 ---
 
@@ -17,7 +27,7 @@ La plataforma opera bajo una arquitectura **multitienda y multirol**, permitiend
 
 ## Convenciones Financieras y Normativas (Anexo A del Enunciado)
 
-El motor financiero ([`financial_engine.py`](file:///C:/Users/Frank/Documents/antigravity/happy-carson/stonks/financial_engine.py)) implementa estrictamente las directrices del curso:
+El motor financiero ([`financial_engine.py`](./financial_engine.py)) implementa estrictamente las directrices del curso:
 
 1. **Base Anual:** 360 días (año comercial).
 2. **Mes Comercial:** 30 días para todos los cálculos de cuotas y cronogramas.
@@ -44,9 +54,9 @@ El motor financiero ([`financial_engine.py`](file:///C:/Users/Frank/Documents/an
 | Rol | Pantallas y Funcionalidades |
 |---|---|
 | **Administrador del Sistema** | Gestión global de tiendas (altas y bajas), monitoreo de clientes atendidos, volumen consolidado de crédito. |
-| **Administrador de Tienda (Dueño/Cajero)** | Dashboard financiero con gráficos, catálogo de productos con precio contado vs lista (crédito) y modalidades permitidas, gestión de clientes y asignación de límites de crédito, punto de venta (POS) a crédito con validación en vivo, emisión de listados de corte y caja de cobranzas con prelación de pagos. |
-| **Cliente Particular** | Portal móvil adaptativo para consultar deuda actual, saldo de línea disponible, detalle cronológico de consumos y cronograma de cuotas francesas. |
-| **Público / Todos** | Simulador financiero interactivo y conversor de tasas. |
+| **Administrador de Tienda (Dueño/Cajero)** | Dashboard financiero con gráficos y TEA equivalente promedio, catálogo de productos con imagen (archivo/URL), precio contado vs lista (crédito), edición/bajas y buscador, gestión de clientes (altas, bajas, edición de límites, moneda y tasas TEA/TNA), POS a crédito con validación en vivo de modalidad y plazo máximo, emisión de listados de corte (Fin de Mes, Post-Corte y Cuotas Francesas) y caja de cobranzas con prelación de pagos y recibo imprimible. |
+| **Cliente Particular** | Portal móvil adaptativo para consultar deuda actual, saldo de línea disponible, detalle cronológico de consumos, listados de pago al corte y cronograma de cuotas francesas. |
+| **Público / Todos** | Simulador financiero interactivo (Método Francés, Conversor de Tasas a 7 decimales, Compras Fin de Mes y Mora TEA/TNA) y Centro de Ayuda integrada. |
 
 ---
 
@@ -101,13 +111,14 @@ run.bat
 
 ## Pruebas Unitarias Automatizadas
 
-El proyecto incluye dos suites completas de pruebas unitarias que validan la matemática financiera y las rutas web:
+El proyecto incluye dos suites de pruebas unitarias (19 tests en total) que validan la matemática financiera y las rutas web:
 
 ```bash
-# Probar el motor financiero (Reglas del Anexo A, Gracia, Francés, Mora, Prelación)
-python -m unittest tests/test_financial.py
+# Ejecutar toda la suite de pruebas (19 pruebas)
+python -m unittest discover -s tests -v
 
-# Probar la aplicación web (Login, Roles, POS, Liquidaciones, APIs)
+# O de forma individual:
+python -m unittest tests/test_financial.py
 python -m unittest tests/test_webapp.py
 ```
 
@@ -119,25 +130,28 @@ python -m unittest tests/test_webapp.py
 stonks/
 ├── app.py                     # Controlador web Flask y endpoints REST
 ├── financial_engine.py        # Motor de matemática financiera estricta (Base 360, Francés, Mora, TIR, VAN)
-├── database.py                # Definición de tablas SQLite y conexión relacional
+├── database.py                # Definición de tablas SQLite, migraciones y conexión relacional
 ├── seed_data.py               # Generador de datos iniciales y escenarios del enunciado
+├── wsgi.py                    # Punto de entrada WSGI para producción (PythonAnywhere)
 ├── run.bat                    # Script ejecutable de un clic para Windows
 ├── requirements.txt           # Dependencias mínimas del proyecto
+├── DEPLOY.md                  # Guía de despliegue y actualización en PythonAnywhere
 ├── README.md                  # Manual técnico y de usuario
 │
 ├── templates/                 # Vistas HTML5 con Tailwind CSS y componentes responsivos
-│   ├── base.html              # Layout base con navbar y notificaciones
+│   ├── base.html              # Layout base con navbar, centro de ayuda y tooltips
 │   ├── login.html             # Inicio de sesión y registro de tienda / cliente
 │   ├── admin_system.html      # Panel del Administrador del Sistema (Altas/bajas tiendas)
 │   ├── store_dashboard.html   # Panel del Comercio (KPIs, gráficos Chart.js, cobranzas)
-│   ├── products.html          # Catálogo de productos (Precios contado vs lista, modalidades)
-│   ├── customers.html         # Políticas de crédito (Límites, TEA/TNA, plazos, corte, pago)
+│   ├── products.html          # Catálogo de productos (Imágenes, edición, altas/bajas, filtros)
+│   ├── customers.html         # Políticas de crédito (Límites, TEA/TNA, plazos, edición/bajas)
 │   ├── pos_credit.html        # Punto de Venta a crédito con validación en tiempo real
 │   ├── settlement.html        # Gestión de listados de corte mensuales
-│   ├── settlement_detail.html # Detalle imprimible de listado de pago con compras y mora
+│   ├── settlement_detail.html # Detalle imprimible de listado de pago con compras, cuotas y mora
 │   ├── payment.html           # Caja y cobranzas con orden de prelación legal
+│   ├── receipt.html           # Comprobante de pago imprimible en caja
 │   ├── customer_portal.html   # Portal móvil para el cliente particular
-│   └── simulator.html         # Simulador financiero y conversor de tasas
+│   └── simulator.html         # Simulador financiero y conversor de tasas (7 decimales)
 │
 └── tests/
     ├── test_financial.py      # Pruebas matemáticas rigurosas del Anexo A
