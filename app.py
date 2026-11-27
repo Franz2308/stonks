@@ -7,25 +7,51 @@ Desarrollada para el curso SI642 Finanzas e Ingeniería Económica.
 
 from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 from functools import wraps
 from datetime import datetime, date, timedelta
 import sqlite3
 import os
+import uuid
 import math
 
 from database import get_db_connection, init_db
 from financial_engine import (
     convertir_a_ted, convertir_a_tem, convertir_ted_a_tea,
     calcular_compra_fin_de_mes, calcular_metodo_frances_con_gracia,
-    imputar_pago_segun_prelacion, calcular_van, calcular_tir
+    imputar_pago_segun_prelacion, calcular_van, calcular_tir,
+    obtener_simbolo_moneda
 )
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "stonks_super_secret_financial_key_2026")
 
+UPLOAD_FOLDER = os.path.join(app.root_path, "static", "uploads", "products")
+ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
+DEFAULT_PRODUCT_IMAGE = "https://images.unsplash.com/photo-1542838132-92c53300491e?w=200"
+
+def _guardar_imagen_producto(archivo, url_manual=""):
+    """Guarda un archivo de imagen subido localmente o retorna la URL provista."""
+    if archivo and archivo.filename:
+        nombre = secure_filename(archivo.filename)
+        ext = nombre.rsplit(".", 1)[-1].lower() if "." in nombre else ""
+        if ext in ALLOWED_IMAGE_EXTENSIONS:
+            os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+            nombre_unico = f"{uuid.uuid4().hex[:10]}_{nombre}"
+            archivo.save(os.path.join(UPLOAD_FOLDER, nombre_unico))
+            return url_for("static", filename=f"uploads/products/{nombre_unico}")
+    url_limpia = (url_manual or "").strip()
+    return url_limpia if url_limpia else DEFAULT_PRODUCT_IMAGE
+
 # Filtro para formateo de moneda en plantillas Jinja2
+@app.template_filter('simbolo_moneda')
+def filtro_simbolo_moneda(moneda):
+    return obtener_simbolo_moneda(moneda)
+
 @app.template_filter('moneda')
 def formato_moneda(valor, simbolo="S/"):
+    if str(simbolo).upper().strip() in ("PEN", "USD"):
+        simbolo = obtener_simbolo_moneda(simbolo)
     if valor is None:
         return f"{simbolo} 0.00"
     try:
@@ -35,14 +61,14 @@ def formato_moneda(valor, simbolo="S/"):
         return f"{simbolo} 0.00"
 
 @app.template_filter('porcentaje')
-def formato_porcentaje(valor, decimales=4):
+def formato_porcentaje(valor, decimales=7):
     if valor is None:
-        return "0.00%"
+        return "0.0000000%"
     try:
         val = float(valor) * 100.0
         return f"{val:.{decimales}f}%"
     except (ValueError, TypeError):
-        return "0.00%"
+        return "0.0000000%"
 
 # Decoradores de autenticación y autorización
 def login_required(f):
@@ -219,6 +245,12 @@ def registro():
                     INSERT INTO tiendas (admin_usuario_id, razon_social, nombre_comercial, ruc, giro, direccion, telefono, correo)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?);
                 """, (nuevo_user_id, razon_social, nombre_comercial, ruc, giro, direccion, telefono, email))
+            else:
+                # Si la tienda ya registró previamente al cliente con el mismo correo, vincular automáticamente
+                cursor.execute("""
+                    UPDATE clientes SET usuario_id = ?
+                    WHERE lower(correo) = lower(?) AND usuario_id IS NULL;
+                """, (nuevo_user_id, email))
                 
             conn.commit()
             conn.close()
@@ -352,14 +384,14 @@ def store_dashboard():
     # Clientes
     clientes = conn.execute("""
         SELECT c.*,
-               COALESCE((SELECT SUM(v.saldo_pendiente) FROM ventas v WHERE v.cliente_id = c.id), 0) as deuda_actual
+               COALESCE((SELECT SUM(v.saldo_pendiente) FROM ventas v WHERE v.cliente_id = c.id AND v.estado != 'Pagado'), 0) as deuda_actual
         FROM clientes c
         WHERE c.tienda_id = ? AND c.activo = 1
     """, (tienda_id,)).fetchall()
     
     # Liquidaciones pendientes
     liquidaciones = conn.execute("""
-        SELECT l.*, c.nombres || ' ' || c.apellidos as cliente_nombre, c.telefono as cliente_telefono
+        SELECT l.*, c.nombres || ' ' || c.apellidos as cliente_nombre, c.telefono as cliente_telefono, c.moneda as cliente_moneda
         FROM liquidaciones_corte l
         JOIN clientes c ON l.cliente_id = c.id
         WHERE l.tienda_id = ?
@@ -367,12 +399,20 @@ def store_dashboard():
     """, (tienda_id,)).fetchall()
     
     conn.close()
+
+    # Calcular TEA equivalente / TIR promedio real de la cartera de clientes de la tienda
+    tasas_anuales = []
+    for c in clientes:
+        ted_c = convertir_a_ted(c["tipo_tasa_comp"], c["tasa_comp"], c["cap_comp"])
+        tasas_anuales.append(convertir_ted_a_tea(ted_c) * 100.0)
+    tir_promedio = round(sum(tasas_anuales) / len(tasas_anuales), 2) if tasas_anuales else 0.0
     
     stats = {
         "total_clientes": len(clientes),
         "total_credito": total_credito_otorgado,
         "saldo_por_cobrar": total_saldo_por_cobrar,
         "intereses_ganados": total_intereses_ganados,
+        "tir_promedio": tir_promedio,
         "ventas_recientes": ventas[:5],
         "liquidaciones_pendientes": [l for l in liquidaciones if l["estado"] != "Pagado"]
     }
@@ -397,15 +437,15 @@ def productos():
 @role_required("admin_tienda")
 def productos_alta():
     tienda_id = session.get("tienda_id")
-    codigo = request.form.get("codigo").strip()
-    descripcion = request.form.get("descripcion").strip()
-    marca = request.form.get("marca", "Genérico").strip()
-    proveedor = request.form.get("proveedor", "Elaboración propia").strip()
+    codigo = request.form.get("codigo", "").strip()
+    descripcion = request.form.get("descripcion", "").strip()
+    marca = request.form.get("marca", "").strip() or "Genérico"
+    proveedor = request.form.get("proveedor", "").strip() or "Elaboración propia"
     unidad = request.form.get("unidad_medida", "Unidad").strip()
     precio_contado = float(request.form.get("precio_contado", 0.0))
     precio_lista = float(request.form.get("precio_lista", precio_contado))
     modalidad = request.form.get("modalidad_permitida", "Ambas").strip()
-    imagen_url = request.form.get("imagen_url", "").strip() or "https://images.unsplash.com/photo-1542838132-92c53300491e?w=200"
+    imagen_url = _guardar_imagen_producto(request.files.get("imagen_archivo"), request.form.get("imagen_url", ""))
     
     if precio_lista < precio_contado:
         flash("El precio de lista (crédito) no puede ser inferior al precio al contado.", "warning")
@@ -421,6 +461,49 @@ def productos_alta():
         flash(f"Producto '{descripcion}' agregado al catálogo con éxito.", "success")
     except Exception as e:
         flash(f"Error al registrar producto: {str(e)}", "danger")
+    finally:
+        conn.close()
+    return redirect(url_for("productos"))
+
+@app.route("/productos/<int:prod_id>/editar", methods=["POST"])
+@login_required
+@role_required("admin_tienda")
+def productos_editar(prod_id):
+    tienda_id = session.get("tienda_id")
+    codigo = request.form.get("codigo", "").strip()
+    descripcion = request.form.get("descripcion", "").strip()
+    marca = request.form.get("marca", "").strip() or "Genérico"
+    proveedor = request.form.get("proveedor", "").strip() or "Elaboración propia"
+    unidad = request.form.get("unidad_medida", "Unidad").strip()
+    precio_contado = float(request.form.get("precio_contado", 0.0))
+    precio_lista = float(request.form.get("precio_lista", precio_contado))
+    modalidad = request.form.get("modalidad_permitida", "Ambas").strip()
+
+    if precio_lista < precio_contado:
+        flash("El precio de lista (crédito) no puede ser inferior al precio al contado.", "warning")
+        return redirect(url_for("productos"))
+
+    conn = get_db_connection()
+    actual = conn.execute("SELECT imagen_url FROM productos WHERE id = ? AND tienda_id = ?", (prod_id, tienda_id)).fetchone()
+    if not actual:
+        conn.close()
+        flash("Producto no encontrado.", "danger")
+        return redirect(url_for("productos"))
+
+    url_manual = request.form.get("imagen_url", "").strip()
+    imagen_url = _guardar_imagen_producto(request.files.get("imagen_archivo"), url_manual or actual["imagen_url"])
+
+    try:
+        conn.execute("""
+            UPDATE productos
+            SET codigo = ?, descripcion = ?, marca = ?, proveedor = ?, unidad_medida = ?,
+                precio_contado = ?, precio_lista = ?, modalidad_permitida = ?, imagen_url = ?
+            WHERE id = ? AND tienda_id = ?;
+        """, (codigo, descripcion, marca, proveedor, unidad, precio_contado, precio_lista, modalidad, imagen_url, prod_id, tienda_id))
+        conn.commit()
+        flash(f"Producto '{descripcion}' actualizado correctamente.", "success")
+    except Exception as e:
+        flash(f"Error al actualizar producto: {str(e)}", "danger")
     finally:
         conn.close()
     return redirect(url_for("productos"))
@@ -453,7 +536,7 @@ def clientes():
                COALESCE((SELECT SUM(v.saldo_pendiente) FROM ventas v WHERE v.cliente_id = c.id AND v.estado != 'Pagado'), 0) as deuda_actual
         FROM clientes c
         WHERE c.tienda_id = ?
-        ORDER BY c.apellidos ASC
+        ORDER BY c.activo DESC, c.apellidos ASC
     """, (tienda_id,)).fetchall()
     conn.close()
     return render_template("customers.html", clientes=lista_clientes)
@@ -487,21 +570,30 @@ def clientes_alta():
     cap_mora = request.form.get("cap_mora", "Diaria")
     cok_anual = float(request.form.get("cok_anual", 15.0)) / 100.0
     
-    # Opcional: Crear usuario para el cliente
+    # Opcional: Crear o vincular usuario para el cliente
     crear_usuario = request.form.get("crear_usuario_web") == "on"
     user_id = None
     
     conn = get_db_connection()
     try:
         cursor = conn.cursor()
-        if crear_usuario:
+        if correo:
+            u_existente = cursor.execute("SELECT id FROM usuarios WHERE lower(email) = lower(?) AND rol = 'cliente'", (correo,)).fetchone()
+            if u_existente:
+                user_id = u_existente["id"]
+
+        if crear_usuario and not user_id:
             usr_cliente = f"cli_{num_doc}"
-            pwd_cliente = generate_password_hash(f"cli{num_doc}")
-            cursor.execute("""
-                INSERT INTO usuarios (username, password_hash, nombre_completo, email, telefono, rol)
-                VALUES (?, ?, ?, ?, ?, 'cliente');
-            """, (usr_cliente, pwd_cliente, f"{nombres} {apellidos}", correo or f"{usr_cliente}@cliente.pe", telefono))
-            user_id = cursor.lastrowid
+            u_dup = cursor.execute("SELECT id FROM usuarios WHERE username = ?", (usr_cliente,)).fetchone()
+            if u_dup:
+                user_id = u_dup["id"]
+            else:
+                pwd_cliente = generate_password_hash(f"cli{num_doc}")
+                cursor.execute("""
+                    INSERT INTO usuarios (username, password_hash, nombre_completo, email, telefono, rol)
+                    VALUES (?, ?, ?, ?, ?, 'cliente');
+                """, (usr_cliente, pwd_cliente, f"{nombres} {apellidos}", correo or f"{usr_cliente}@cliente.pe", telefono))
+                user_id = cursor.lastrowid
             
         cursor.execute("""
             INSERT INTO clientes (
@@ -515,12 +607,83 @@ def clientes_alta():
             tipo_comp, tasa_comp, cap_comp, tipo_mora, tasa_mora, cap_mora, cok_anual
         ))
         conn.commit()
-        flash(f"Cliente '{nombres} {apellidos}' registrado con éxito con límite de S/ {limite:,.2f}.", "success")
+        simb = obtener_simbolo_moneda(moneda)
+        flash(f"Cliente '{nombres} {apellidos}' registrado con éxito con límite de {simb} {limite:,.2f}.", "success")
     except Exception as e:
         conn.rollback()
         flash(f"Error al registrar cliente: {str(e)}", "danger")
     finally:
         conn.close()
+    return redirect(url_for("clientes"))
+
+@app.route("/clientes/<int:cliente_id>/editar", methods=["POST"])
+@login_required
+@role_required("admin_tienda")
+def clientes_editar(cliente_id):
+    tienda_id = session.get("tienda_id")
+    conn = get_db_connection()
+    cli = conn.execute("SELECT * FROM clientes WHERE id = ? AND tienda_id = ?", (cliente_id, tienda_id)).fetchone()
+    if not cli:
+        conn.close()
+        flash("Cliente no encontrado.", "danger")
+        return redirect(url_for("clientes"))
+
+    try:
+        nombres = request.form.get("nombres", cli["nombres"]).strip()
+        apellidos = request.form.get("apellidos", cli["apellidos"]).strip()
+        direccion = request.form.get("direccion", cli["direccion"]).strip()
+        telefono = request.form.get("telefono", cli["telefono"]).strip()
+        correo = request.form.get("correo", cli["correo"] or "").strip()
+        moneda = request.form.get("moneda", cli["moneda"])
+        limite = float(request.form.get("limite_credito", cli["limite_credito"]))
+        plazo_max = int(request.form.get("plazo_maximo_meses", cli["plazo_maximo_meses"]))
+        dia_corte = int(request.form.get("dia_corte", cli["dia_corte"]))
+        dia_pago = int(request.form.get("dia_pago", cli["dia_pago"]))
+        tipo_comp = request.form.get("tipo_tasa_comp", cli["tipo_tasa_comp"])
+        tasa_comp = float(request.form.get("tasa_comp", cli["tasa_comp"] * 100.0)) / 100.0
+        cap_comp = request.form.get("cap_comp", cli["cap_comp"])
+        tipo_mora = request.form.get("tipo_tasa_mora", cli["tipo_tasa_mora"])
+        tasa_mora = float(request.form.get("tasa_mora", cli["tasa_mora"] * 100.0)) / 100.0
+        cap_mora = request.form.get("cap_mora", cli["cap_mora"])
+        cok_anual = float(request.form.get("cok_anual", cli["cok_anual"] * 100.0)) / 100.0
+
+        conn.execute("""
+            UPDATE clientes
+            SET nombres = ?, apellidos = ?, direccion = ?, telefono = ?, correo = ?,
+                moneda = ?, limite_credito = ?, plazo_maximo_meses = ?, dia_corte = ?, dia_pago = ?,
+                tipo_tasa_comp = ?, tasa_comp = ?, cap_comp = ?,
+                tipo_tasa_mora = ?, tasa_mora = ?, cap_mora = ?, cok_anual = ?
+            WHERE id = ? AND tienda_id = ?;
+        """, (
+            nombres, apellidos, direccion, telefono, correo,
+            moneda, limite, plazo_max, dia_corte, dia_pago,
+            tipo_comp, tasa_comp, cap_comp,
+            tipo_mora, tasa_mora, cap_mora, cok_anual,
+            cliente_id, tienda_id
+        ))
+        conn.commit()
+        flash(f"Condiciones de '{nombres} {apellidos}' actualizadas correctamente.", "success")
+    except Exception as e:
+        conn.rollback()
+        flash(f"Error al actualizar cliente: {str(e)}", "danger")
+    finally:
+        conn.close()
+    return redirect(url_for("clientes"))
+
+@app.route("/clientes/<int:cliente_id>/toggle")
+@login_required
+@role_required("admin_tienda")
+def clientes_toggle(cliente_id):
+    tienda_id = session.get("tienda_id")
+    conn = get_db_connection()
+    cli = conn.execute("SELECT activo, nombres, apellidos FROM clientes WHERE id = ? AND tienda_id = ?", (cliente_id, tienda_id)).fetchone()
+    if cli:
+        nuevo = 0 if cli["activo"] == 1 else 1
+        conn.execute("UPDATE clientes SET activo = ? WHERE id = ?", (nuevo, cliente_id))
+        conn.commit()
+        txt = "reactivado" if nuevo == 1 else "dado de baja"
+        flash(f"Cliente '{cli['nombres']} {cli['apellidos']}' {txt}.", "info")
+    conn.close()
     return redirect(url_for("clientes"))
 
 # --- Punto de Venta a Crédito (POS) ---
@@ -539,9 +702,16 @@ def pos_credito():
         hora_compra_str = request.form.get("hora_compra", datetime.now().strftime("%H:%M:%S"))
         
         # Recuperar datos del cliente
-        cliente = conn.execute("SELECT * FROM clientes WHERE id = ? AND tienda_id = ?", (cliente_id, tienda_id)).fetchone()
+        cliente = conn.execute("SELECT * FROM clientes WHERE id = ? AND tienda_id = ? AND activo = 1", (cliente_id, tienda_id)).fetchone()
         if not cliente:
-            flash("Cliente no válido.", "danger")
+            flash("Cliente no válido o dado de baja.", "danger")
+            conn.close()
+            return redirect(url_for("pos_credito"))
+
+        simb = obtener_simbolo_moneda(cliente["moneda"])
+
+        if modalidad == "Cuotas" and (num_cuotas < 1 or num_cuotas > cliente["plazo_maximo_meses"]):
+            flash(f"OPERACIÓN DENEGADA: El plazo solicitado ({num_cuotas} meses) excede el máximo autorizado para el cliente ({cliente['plazo_maximo_meses']} meses).", "warning")
             conn.close()
             return redirect(url_for("pos_credito"))
             
@@ -550,7 +720,7 @@ def pos_credito():
             SELECT COALESCE(SUM(saldo_pendiente), 0) FROM ventas WHERE cliente_id = ? AND estado != 'Pagado'
         """, (cliente_id,)).fetchone()[0]
         
-        # Extraer productos seleccionados
+        # Extraer productos seleccionados y validar modalidad permitida
         prod_ids = request.form.getlist("prod_id[]")
         cantidades = request.form.getlist("cantidad[]")
         
@@ -558,10 +728,18 @@ def pos_credito():
         total_lista = 0.0
         
         for p_id, cant in zip(prod_ids, cantidades):
-            c_val = float(cant)
+            c_val = float(cant or 0)
             if c_val > 0:
-                p = conn.execute("SELECT * FROM productos WHERE id = ? AND tienda_id = ?", (p_id, tienda_id)).fetchone()
+                p = conn.execute("SELECT * FROM productos WHERE id = ? AND tienda_id = ? AND activo = 1", (p_id, tienda_id)).fetchone()
                 if p:
+                    if modalidad == "Cuotas" and p["modalidad_permitida"] == "Solo_Fin_De_Mes":
+                        flash(f"OPERACIÓN DENEGADA: El producto '{p['descripcion']}' solo está habilitado para pago A Fin de Mes.", "warning")
+                        conn.close()
+                        return redirect(url_for("pos_credito"))
+                    if modalidad == "Fin_De_Mes" and p["modalidad_permitida"] == "Solo_Cuotas":
+                        flash(f"OPERACIÓN DENEGADA: El producto '{p['descripcion']}' solo está habilitado para venta En Cuotas.", "warning")
+                        conn.close()
+                        return redirect(url_for("pos_credito"))
                     subt = round(p["precio_lista"] * c_val, 2)
                     total_lista += subt
                     items_compra.append({
@@ -581,7 +759,7 @@ def pos_credito():
         # REGLA DEL ENUNCIADO: NO PERMITIR COMPRAS QUE EXCEDAN EL LÍMITE DE CRÉDITO
         if (deuda_actual + total_lista) > cliente["limite_credito"]:
             exceso = (deuda_actual + total_lista) - cliente["limite_credito"]
-            flash(f"OPERACIÓN DENEGADA: La compra (S/ {total_lista:,.2f}) excede el límite de crédito disponible del cliente en S/ {exceso:,.2f}. Límite: S/ {cliente['limite_credito']:,.2f}, Deuda actual: S/ {deuda_actual:,.2f}.", "danger")
+            flash(f"OPERACIÓN DENEGADA: La compra ({simb} {total_lista:,.2f}) excede el límite de crédito disponible del cliente en {simb} {exceso:,.2f}. Límite: {simb} {cliente['limite_credito']:,.2f}, Deuda actual: {simb} {deuda_actual:,.2f}.", "danger")
             conn.close()
             return redirect(url_for("pos_credito"))
             
@@ -604,6 +782,7 @@ def pos_credito():
         
         if modalidad == "Cuotas":
             # REGLA DEL ENUNCIADO: MÉTODO FRANCÉS VENCIDO SIMPLE ORDINARIO CON GRACIA TOTAL CAPITALIZADA
+            es_post_cuotas = 1 if fecha_compra_dt > fecha_corte_dt else 0
             res_calc = calcular_metodo_frances_con_gracia(
                 capital_inicial=total_lista,
                 fecha_compra=fecha_compra_str,
@@ -621,12 +800,13 @@ def pos_credito():
                     tienda_id, cliente_id, num_ticket, fecha_compra, hora_compra, modalidad, num_cuotas,
                     monto_total_lista, interes_gracia, capital_financiado, cuota_mensual, total_intereses,
                     total_a_pagar, saldo_pendiente, estado, es_post_corte, fecha_corte_aplicada, fecha_pago_pactada
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pendiente', 0, ?, ?);
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pendiente', ?, ?, ?);
             """, (
                 tienda_id, cliente_id, num_ticket, fecha_compra_str, hora_compra_str, "Cuotas", num_cuotas,
                 total_lista, res_calc["interes_gracia"], res_calc["capital_capitalizado"],
                 res_calc["cuota_mensual_fija"], res_calc["total_intereses"],
-                res_calc["total_a_pagar"], res_calc["total_a_pagar"], fecha_corte_dt, fecha_pago_dt
+                res_calc["total_a_pagar"], res_calc["total_a_pagar"], es_post_cuotas, fecha_corte_dt,
+                res_calc["cronograma"][0]["fecha_vencimiento"]
             ))
             venta_id = cursor.lastrowid
             
@@ -703,7 +883,7 @@ def liquidaciones():
     # Liquidaciones existentes
     liqs = conn.execute("""
         SELECT l.*, c.nombres || ' ' || c.apellidos as cliente_nombre, c.num_documento, c.telefono,
-               c.tasa_mora, c.tipo_tasa_mora
+               c.tasa_mora, c.tipo_tasa_mora, c.moneda
         FROM liquidaciones_corte l
         JOIN clientes c ON l.cliente_id = c.id
         WHERE l.tienda_id = ?
@@ -725,23 +905,27 @@ def liquidaciones_generar():
     periodo = request.form.get("periodo", datetime.now().strftime("%Y-%m"))
     
     conn = get_db_connection()
-    cliente = conn.execute("SELECT * FROM clientes WHERE id = ? AND tienda_id = ?", (cliente_id, tienda_id)).fetchone()
+    cliente = conn.execute("SELECT * FROM clientes WHERE id = ? AND tienda_id = ? AND activo = 1", (cliente_id, tienda_id)).fetchone()
     if not cliente:
-        flash("Cliente no encontrado.", "danger")
+        flash("Cliente no encontrado o inactivo.", "danger")
         conn.close()
         return redirect(url_for("liquidaciones"))
-        
-    # Obtener todas las compras de fin de mes pendientes que entren en este ciclo (anteriores o iguales a fecha de corte)
-    # y las cuotas de financiamiento que venzan en este ciclo
-    ventas_pendientes = conn.execute("""
-        SELECT * FROM ventas
-        WHERE cliente_id = ? AND tienda_id = ? AND estado != 'Pagado' AND modalidad = 'Fin_De_Mes' AND es_post_corte = 0
-    """, (cliente_id, tienda_id)).fetchall()
-    
-    subtotal_cap = sum(v["monto_total_lista"] for v in ventas_pendientes)
-    total_int_comp = sum(v["total_intereses"] for v in ventas_pendientes)
-    total_exigible = round(subtotal_cap + total_int_comp, 2)
-    
+
+    simb = obtener_simbolo_moneda(cliente["moneda"])
+
+    # Verificar si ya existe una liquidación pagada para este período
+    existente = conn.execute("""
+        SELECT * FROM liquidaciones_corte
+        WHERE tienda_id = ? AND cliente_id = ? AND periodo_mes_anio = ?
+    """, (tienda_id, cliente_id, periodo)).fetchone()
+
+    if existente and existente["estado"] == "Pagado":
+        flash(f"El listado de pago del período {periodo} para {cliente['nombres']} {cliente['apellidos']} ya fue pagado.", "warning")
+        conn.close()
+        return redirect(url_for("liquidaciones"))
+
+    liq_existente_id = existente["id"] if existente else -1
+
     # Fecha de corte y pago del periodo
     partes = periodo.split("-")
     anio, mes = int(partes[0]), int(partes[1])
@@ -749,21 +933,71 @@ def liquidaciones_generar():
     dia_pago_val = min(cliente["dia_pago"], 28)
     f_corte = date(anio, mes, dia_corte_val)
     f_pago = date(anio, mes, dia_pago_val)
+    f_pago_str = f_pago.strftime("%Y-%m-%d")
+        
+    # 1) Compras de Fin de Mes pendientes cuyo vencimiento corresponde a este ciclo (incluye pre-corte del mes y post-corte diferido del mes anterior)
+    ventas_pendientes = conn.execute("""
+        SELECT * FROM ventas
+        WHERE cliente_id = ? AND tienda_id = ? AND estado != 'Pagado'
+          AND modalidad = 'Fin_De_Mes'
+          AND fecha_pago_pactada <= ?
+          AND (liquidacion_id IS NULL OR liquidacion_id = ?)
+    """, (cliente_id, tienda_id, f_pago_str, liq_existente_id)).fetchall()
+
+    # 2) Cuotas del Método Francés cuyo vencimiento corresponde a este ciclo
+    cuotas_pendientes = conn.execute("""
+        SELECT cq.*, v.num_ticket
+        FROM cuotas_cronograma cq
+        JOIN ventas v ON cq.venta_id = v.id
+        WHERE v.cliente_id = ? AND v.tienda_id = ? AND v.modalidad = 'Cuotas'
+          AND cq.estado != 'Pagada'
+          AND cq.fecha_vencimiento <= ?
+          AND (cq.liquidacion_id IS NULL OR cq.liquidacion_id = ?)
+    """, (cliente_id, tienda_id, f_pago_str, liq_existente_id)).fetchall()
+
+    if not ventas_pendientes and not cuotas_pendientes:
+        flash(f"No hay compras ni cuotas exigibles para {cliente['nombres']} {cliente['apellidos']} en el período {periodo}.", "info")
+        conn.close()
+        return redirect(url_for("liquidaciones"))
+    
+    subtotal_cap = round(
+        sum(v["monto_total_lista"] for v in ventas_pendientes) +
+        sum(q["amortizacion"] for q in cuotas_pendientes),
+        2
+    )
+    total_int_comp = round(
+        sum(v["total_intereses"] for v in ventas_pendientes) +
+        sum(q["interes"] for q in cuotas_pendientes),
+        2
+    )
+    total_exigible = round(subtotal_cap + total_int_comp, 2)
     
     cursor = conn.cursor()
     try:
-        cursor.execute("""
-            INSERT INTO liquidaciones_corte (
-                tienda_id, cliente_id, periodo_mes_anio, fecha_corte, fecha_pago_pactada,
-                subtotal_capital, total_interes_compensatorio, total_interes_mora, total_exigible, estado
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, 0.0, ?, 'Pendiente')
-            ON CONFLICT(tienda_id, cliente_id, periodo_mes_anio) DO UPDATE SET
-                subtotal_capital = excluded.subtotal_capital,
-                total_interes_compensatorio = excluded.total_interes_compensatorio,
-                total_exigible = excluded.total_exigible;
-        """, (tienda_id, cliente_id, periodo, f_corte, f_pago, subtotal_cap, total_int_comp, total_exigible))
+        if existente:
+            liq_id = existente["id"]
+            cursor.execute("""
+                UPDATE liquidaciones_corte
+                SET fecha_corte = ?, fecha_pago_pactada = ?, subtotal_capital = ?,
+                    total_interes_compensatorio = ?, total_exigible = ?
+                WHERE id = ?;
+            """, (f_corte, f_pago, subtotal_cap, total_int_comp, total_exigible, liq_id))
+        else:
+            cursor.execute("""
+                INSERT INTO liquidaciones_corte (
+                    tienda_id, cliente_id, periodo_mes_anio, fecha_corte, fecha_pago_pactada,
+                    subtotal_capital, total_interes_compensatorio, total_interes_mora, total_exigible, estado
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 0.0, ?, 'Pendiente');
+            """, (tienda_id, cliente_id, periodo, f_corte, f_pago, subtotal_cap, total_int_comp, total_exigible))
+            liq_id = cursor.lastrowid
+
+        for v in ventas_pendientes:
+            cursor.execute("UPDATE ventas SET liquidacion_id = ? WHERE id = ?;", (liq_id, v["id"]))
+        for q in cuotas_pendientes:
+            cursor.execute("UPDATE cuotas_cronograma SET liquidacion_id = ? WHERE id = ?;", (liq_id, q["id"]))
+
         conn.commit()
-        flash(f"Listado de pago generado exitosamente para {cliente['nombres']} {cliente['apellidos']} ({periodo}). Total: S/ {total_exigible:,.2f}.", "success")
+        flash(f"Listado de pago generado exitosamente para {cliente['nombres']} {cliente['apellidos']} ({periodo}): {len(ventas_pendientes)} compra(s) Fin de Mes y {len(cuotas_pendientes)} cuota(s). Total: {simb} {total_exigible:,.2f}.", "success")
     except Exception as e:
         conn.rollback()
         flash(f"Error al generar listado de pago: {str(e)}", "danger")
@@ -777,7 +1011,8 @@ def liquidacion_detalle(liq_id):
     conn = get_db_connection()
     liq = conn.execute("""
         SELECT l.*, c.nombres || ' ' || c.apellidos as cliente_nombre, c.num_documento, c.direccion, c.telefono,
-               c.tipo_tasa_comp, c.tasa_comp, c.tipo_tasa_mora, c.tasa_mora, t.nombre_comercial, t.ruc as tienda_ruc
+               c.moneda, c.tipo_tasa_comp, c.tasa_comp, c.cap_comp, c.tipo_tasa_mora, c.tasa_mora, c.cap_mora,
+               t.nombre_comercial, t.ruc as tienda_ruc
         FROM liquidaciones_corte l
         JOIN clientes c ON l.cliente_id = c.id
         JOIN tiendas t ON l.tienda_id = t.id
@@ -787,6 +1022,15 @@ def liquidacion_detalle(liq_id):
     if not liq:
         conn.close()
         flash("Liquidación no encontrada.", "danger")
+        return redirect(url_for("index"))
+
+    if session.get("rol") == "cliente" and session.get("cliente_id") != liq["cliente_id"]:
+        conn.close()
+        flash("No tiene permisos para ver este estado de cuenta.", "danger")
+        return redirect(url_for("customer_portal"))
+    if session.get("rol") == "admin_tienda" and session.get("tienda_id") != liq["tienda_id"]:
+        conn.close()
+        flash("No tiene permisos para ver esta liquidación.", "danger")
         return redirect(url_for("liquidaciones"))
         
     # Evaluar si hoy hay días de mora
@@ -794,23 +1038,54 @@ def liquidacion_detalle(liq_id):
     hoy = date.today()
     dias_mora = 0
     interes_mora = 0.0
+    ted_comp = convertir_a_ted(liq["tipo_tasa_comp"], liq["tasa_comp"], liq["cap_comp"])
+    ted_mora = convertir_a_ted(liq["tipo_tasa_mora"], liq["tasa_mora"], liq["cap_mora"])
     if hoy > fecha_pago_pactada and liq["estado"] != "Pagado":
         dias_mora = (hoy - fecha_pago_pactada).days
-        ted_mora = convertir_a_ted(liq["tipo_tasa_mora"], liq["tasa_mora"])
         factor_mora = math.pow(1.0 + ted_mora, dias_mora) - 1.0
         interes_mora = round(liq["total_exigible"] * factor_mora, 2)
         
     total_con_mora = round(liq["total_exigible"] + interes_mora, 2)
     
-    # Compras asociadas
+    # Compras Fin de Mes asociadas a este listado (o fallback histórico)
     ventas = conn.execute("""
         SELECT v.* FROM ventas v
-        WHERE v.cliente_id = ? AND v.tienda_id = ? AND v.fecha_compra <= ?
+        WHERE v.liquidacion_id = ?
         ORDER BY v.fecha_compra ASC, v.hora_compra ASC
-    """, (liq["cliente_id"], liq["tienda_id"], liq["fecha_corte"])).fetchall()
+    """, (liq_id,)).fetchall()
+
+    # Cuotas del Método Francés asociadas a este listado
+    cuotas = conn.execute("""
+        SELECT cq.*, v.num_ticket, v.fecha_compra, v.num_cuotas
+        FROM cuotas_cronograma cq
+        JOIN ventas v ON cq.venta_id = v.id
+        WHERE cq.liquidacion_id = ?
+        ORDER BY cq.fecha_vencimiento ASC, cq.numero_cuota ASC
+    """, (liq_id,)).fetchall()
+
+    # Compras post-corte diferidas para el siguiente ciclo (informativo)
+    ventas_diferidas = conn.execute("""
+        SELECT v.* FROM ventas v
+        WHERE v.cliente_id = ? AND v.tienda_id = ? AND v.modalidad = 'Fin_De_Mes'
+          AND v.es_post_corte = 1 AND v.estado != 'Pagado'
+          AND (v.liquidacion_id IS NULL OR v.liquidacion_id != ?)
+          AND v.fecha_pago_pactada > ?
+        ORDER BY v.fecha_compra ASC
+    """, (liq["cliente_id"], liq["tienda_id"], liq_id, liq["fecha_pago_pactada"])).fetchall()
     
     conn.close()
-    return render_template("settlement_detail.html", liq=liq, ventas=ventas, dias_mora=dias_mora, interes_mora=interes_mora, total_con_mora=total_con_mora)
+    return render_template(
+        "settlement_detail.html",
+        liq=liq,
+        ventas=ventas,
+        cuotas=cuotas,
+        ventas_diferidas=ventas_diferidas,
+        dias_mora=dias_mora,
+        interes_mora=interes_mora,
+        total_con_mora=total_con_mora,
+        ted_comp=ted_comp,
+        ted_mora=ted_mora
+    )
 
 # --- Caja y Cobranzas (Prelación de Pagos) ---
 @app.route("/cobranzas", methods=["GET", "POST"])
@@ -832,13 +1107,14 @@ def cobranzas():
             return redirect(url_for("cobranzas"))
             
         cliente = conn.execute("SELECT * FROM clientes WHERE id = ?", (liq["cliente_id"],)).fetchone()
+        simb = obtener_simbolo_moneda(cliente["moneda"])
         
-        # Calcular mora si aplica a la fecha de pago real
+        # Calcular mora si aplica a la fecha de pago real (respetando TEA o TNA y cap_mora)
         f_pactada = datetime.strptime(liq["fecha_pago_pactada"], "%Y-%m-%d").date()
         f_real = datetime.strptime(fecha_pago_str, "%Y-%m-%d").date()
         dias_mora = max(0, (f_real - f_pactada).days)
         
-        ted_mora = convertir_a_ted(cliente["tipo_tasa_mora"], cliente["tasa_mora"])
+        ted_mora = convertir_a_ted(cliente["tipo_tasa_mora"], cliente["tasa_mora"], cliente["cap_mora"])
         int_mora = 0.0
         if dias_mora > 0:
             int_mora = round(liq["total_exigible"] * (math.pow(1.0 + ted_mora, dias_mora) - 1.0), 2)
@@ -847,7 +1123,7 @@ def cobranzas():
         
         # REGLA DEL ENUNCIADO: NO SE PERMITEN PAGOS PARCIALES
         if abs(monto_pagado - total_a_liquidar) > 0.05:
-            flash(f"POLÍTICA DE CRÉDITO: No se permiten pagos parciales. El importe a cancelar debe ser exactamente el total exigible liquidado: S/ {total_a_liquidar:,.2f}.", "warning")
+            flash(f"POLÍTICA DE CRÉDITO: No se permiten pagos parciales. El importe a cancelar debe ser exactamente el total exigible liquidado: {simb} {total_a_liquidar:,.2f}.", "warning")
             conn.close()
             return redirect(url_for("cobranzas"))
             
@@ -872,33 +1148,56 @@ def cobranzas():
         """, (
             tienda_id, liq["cliente_id"], liq_id, fecha_pago_str, monto_pagado,
             imputacion["abono_mora"], imputacion["abono_compensatorio"], imputacion["abono_capital"],
-            num_comp, f"Pago con prelación: Mora S/{imputacion['abono_mora']}, Comp S/{imputacion['abono_compensatorio']}, Cap S/{imputacion['abono_capital']}"
+            num_comp, f"Pago con prelación: Mora {simb}{imputacion['abono_mora']}, Comp {simb}{imputacion['abono_compensatorio']}, Cap {simb}{imputacion['abono_capital']}"
         ))
         
         # Actualizar estado de la liquidación
-        estado_liq = "Pagado"
         cursor.execute("""
             UPDATE liquidaciones_corte
-            SET estado = ?, fecha_pago_real = ?, total_interes_mora = ?, dias_mora = ?
+            SET estado = 'Pagado', fecha_pago_real = ?, total_interes_mora = ?, dias_mora = ?
             WHERE id = ?;
-        """, (estado_liq, fecha_pago_str, int_mora, dias_mora, liq_id))
+        """, (fecha_pago_str, int_mora, dias_mora, liq_id))
         
-        # Actualizar ventas asociadas a Pagadas
+        # Actualizar únicamente ventas Fin_De_Mes enlazadas a esta liquidación
         cursor.execute("""
             UPDATE ventas
             SET estado = 'Pagado', saldo_pendiente = 0.0
-            WHERE cliente_id = ? AND tienda_id = ? AND fecha_compra <= ?;
-        """, (liq["cliente_id"], tienda_id, liq["fecha_corte"]))
+            WHERE liquidacion_id = ? AND modalidad = 'Fin_De_Mes';
+        """, (liq_id,))
+
+        # Actualizar únicamente cuotas del Método Francés enlazadas a esta liquidación
+        cuotas_pagadas = cursor.execute("""
+            SELECT DISTINCT venta_id FROM cuotas_cronograma WHERE liquidacion_id = ?
+        """, (liq_id,)).fetchall()
+        cursor.execute("""
+            UPDATE cuotas_cronograma
+            SET estado = 'Pagada', fecha_pago_real = ?
+            WHERE liquidacion_id = ?;
+        """, (fecha_pago_str, liq_id))
+
+        for row_v in cuotas_pagadas:
+            v_id = row_v["venta_id"]
+            remanente = cursor.execute("""
+                SELECT COALESCE(SUM(cuota), 0.0) as suma_pend, COUNT(*) as cnt_pend
+                FROM cuotas_cronograma
+                WHERE venta_id = ? AND estado != 'Pagada'
+            """, (v_id,)).fetchone()
+            nuevo_saldo = round(remanente["suma_pend"], 2)
+            nuevo_estado = "Pagado" if remanente["cnt_pend"] == 0 else "Pendiente"
+            cursor.execute("""
+                UPDATE ventas SET saldo_pendiente = ?, estado = ? WHERE id = ?;
+            """, (nuevo_saldo, nuevo_estado, v_id))
         
         conn.commit()
         conn.close()
         
-        flash(f"Cobro registrado con éxito (Comprobante {num_comp}). Prelación aplicada: Mora S/ {imputacion['abono_mora']:,.2f}, Interés S/ {imputacion['abono_compensatorio']:,.2f}, Capital S/ {imputacion['abono_capital']:,.2f}.", "success")
+        flash(f"Cobro registrado con éxito (Comprobante {num_comp}). Prelación aplicada: Mora {simb} {imputacion['abono_mora']:,.2f}, Interés {simb} {imputacion['abono_compensatorio']:,.2f}, Capital {simb} {imputacion['abono_capital']:,.2f}.", "success")
         return redirect(url_for("cobranzas"))
         
     # GET: Listado de cobros pendientes y últimos pagos
     liqs_pendientes = conn.execute("""
-        SELECT l.*, c.nombres || ' ' || c.apellidos as cliente_nombre, c.num_documento, c.tipo_tasa_mora, c.tasa_mora
+        SELECT l.*, c.nombres || ' ' || c.apellidos as cliente_nombre, c.num_documento,
+               c.tipo_tasa_mora, c.tasa_mora, c.cap_mora, c.moneda
         FROM liquidaciones_corte l
         JOIN clientes c ON l.cliente_id = c.id
         WHERE l.tienda_id = ? AND l.estado != 'Pagado'
@@ -906,15 +1205,45 @@ def cobranzas():
     """, (tienda_id,)).fetchall()
     
     ultimos_pagos = conn.execute("""
-        SELECT p.*, c.nombres || ' ' || c.apellidos as cliente_nombre
+        SELECT p.*, c.nombres || ' ' || c.apellidos as cliente_nombre, c.moneda
         FROM pagos_abonos p
         JOIN clientes c ON p.cliente_id = c.id
         WHERE p.tienda_id = ?
-        ORDER BY p.fecha_registro DESC LIMIT 10
+        ORDER BY p.fecha_registro DESC LIMIT 15
     """, (tienda_id,)).fetchall()
     conn.close()
     
     return render_template("payment.html", pendientes=liqs_pendientes, pagos=ultimos_pagos)
+
+@app.route("/cobranzas/<int:pago_id>/recibo")
+@login_required
+def cobranza_recibo(pago_id):
+    conn = get_db_connection()
+    pago = conn.execute("""
+        SELECT p.*, c.nombres || ' ' || c.apellidos as cliente_nombre, c.num_documento,
+               c.direccion as cliente_direccion, c.moneda,
+               t.nombre_comercial as tienda_nombre, t.ruc as tienda_ruc, t.direccion as tienda_direccion,
+               l.periodo_mes_anio, l.fecha_corte, l.fecha_pago_pactada, l.dias_mora
+        FROM pagos_abonos p
+        JOIN clientes c ON p.cliente_id = c.id
+        JOIN tiendas t ON p.tienda_id = t.id
+        LEFT JOIN liquidaciones_corte l ON p.liquidacion_id = l.id
+        WHERE p.id = ?
+    """, (pago_id,)).fetchone()
+    conn.close()
+
+    if not pago:
+        flash("Comprobante no encontrado.", "danger")
+        return redirect(url_for("index"))
+
+    if session.get("rol") == "admin_tienda" and session.get("tienda_id") != pago["tienda_id"]:
+        flash("No tiene permisos para ver este recibo.", "danger")
+        return redirect(url_for("cobranzas"))
+    if session.get("rol") == "cliente" and session.get("cliente_id") != pago["cliente_id"]:
+        flash("No tiene permisos para ver este recibo.", "danger")
+        return redirect(url_for("customer_portal"))
+
+    return render_template("receipt.html", pago=pago)
 
 # -------------------------------------------------------------
 # MÓDULO 3: PORTAL DEL CLIENTE (VECINO)
@@ -1026,6 +1355,8 @@ def api_simular_fin_de_mes():
         
         # Mora
         fecha_real = data.get("fecha_pago_real")
+        tipo_tasa_mora = data.get("tipo_tasa_mora", "TEA")
+        cap_mora = data.get("cap_mora", "Diaria")
         tasa_mora = float(data.get("tasa_mora", 5.0)) / 100.0
         
         resultado = calcular_compra_fin_de_mes(
@@ -1037,9 +1368,11 @@ def api_simular_fin_de_mes():
             tasa_comp=tasa_val,
             cap_comp=cap_val,
             fecha_pago_real=fecha_real,
-            tipo_tasa_mora="TEA",
-            tasa_mora=tasa_mora
+            tipo_tasa_mora=tipo_tasa_mora,
+            tasa_mora=tasa_mora,
+            cap_mora=cap_mora
         )
+        resultado["ted_comp_pct"] = f"{resultado['ted_compensatoria'] * 100:.7f}%"
         return jsonify({"success": True, "data": resultado})
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 400
@@ -1058,18 +1391,27 @@ def api_convertir_tasas():
         
         return jsonify({
             "success": True,
-            "ted": ted,
-            "ted_pct": f"{ted * 100:.6f}%",
-            "tem": tem,
-            "tem_pct": f"{tem * 100:.4f}%",
-            "tea_equivalente": tea_equiv,
-            "tea_pct": f"{tea_equiv * 100:.4f}%"
+            "ted": f"{ted:.8f}",
+            "ted_pct": f"{ted * 100:.7f}%",
+            "tem": f"{tem:.8f}",
+            "tem_pct": f"{tem * 100:.7f}%",
+            "tea_equivalente": f"{tea_equiv:.8f}",
+            "tea_pct": f"{tea_equiv * 100:.7f}%"
         })
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 400
 
-# Inicialización al arrancar
+# Inicialización automática y siembra segura al arrancar (útil para despliegue en servidor)
 init_db()
+try:
+    _conn_chk = get_db_connection()
+    _usr_cnt = _conn_chk.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0]
+    _conn_chk.close()
+    if _usr_cnt == 0:
+        import seed_data
+        seed_data.seed()
+except Exception:
+    pass
 
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    app.run(debug=os.environ.get("FLASK_DEBUG", "1") == "1", host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))

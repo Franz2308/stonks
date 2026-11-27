@@ -16,26 +16,47 @@
         </button>
     </div>
 
+    <!-- Barra de Búsqueda y Filtros -->
+    <div class="card-bundlerock p-2.5 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2"></i>
+            <input type="text" id="buscador-clientes" oninput="filtrarClientes()" placeholder="Buscar por nombre, apellido o documento..." class="w-full pl-8 pr-3 py-1 rounded-xs border border-slate-300 text-xs bg-white focus:outline-none focus:border-blue-600">
+        </div>
+        <select id="filtro-estado-cli" onchange="filtrarClientes()" class="px-2.5 py-1 rounded-xs border border-slate-300 text-xs bg-white">
+            <option value="Todos">Todos los clientes</option>
+            <option value="Activos">Solo Activos</option>
+            <option value="Baja">Dados de Baja</option>
+            <option value="Deuda">Con Saldo Pendiente</option>
+        </select>
+    </div>
+
     <!-- Lista de Clientes en Grid Utilitario -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="grid-clientes">
         {% for c in clientes %}
         {% set disp = c.limite_credito - c.deuda_actual %}
         {% set pct = (c.deuda_actual / c.limite_credito * 100) if c.limite_credito > 0 else 0 %}
-        <div class="card-bundlerock p-3.5 flex flex-col justify-between hover:border-slate-400 transition">
+        <div class="card-bundlerock p-3.5 flex flex-col justify-between hover:border-slate-400 transition tarjeta-cliente {{ 'opacity-65 bg-slate-50' if c.activo == 0 }}"
+             data-search="{{ (c.nombres ~ ' ' ~ c.apellidos ~ ' ' ~ c.num_documento) | lower }}"
+             data-activo="{{ c.activo }}"
+             data-deuda="{{ '1' if c.deuda_actual > 0 else '0' }}">
             <div>
                 <!-- Top Card Info -->
                 <div class="flex justify-between items-start border-b border-slate-200 pb-2">
                     <div>
                         <h3 class="font-bold text-slate-900 text-xs">{{ c.nombres }} {{ c.apellidos }}</h3>
-                        <div class="text-[10px] text-slate-500 font-mono mt-0.5">{{ c.tipo_documento }}: {{ c.num_documento }}</div>
+                        <div class="text-[10px] text-slate-500 font-mono mt-0.5">{{ c.tipo_documento }}: {{ c.num_documento }} &bull; {{ c.moneda }}</div>
                     </div>
-                    {% if c.deuda_actual >= c.limite_credito %}
-                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-xs bg-red-100 text-red-800 border border-red-200 font-mono">LÍMITE</span>
-                    {% elif c.deuda_actual > 0 %}
-                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-xs bg-amber-100 text-amber-800 border border-amber-200 font-mono">SALDO</span>
-                    {% else %}
-                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-xs bg-emerald-100 text-emerald-800 border border-emerald-200 font-mono">AL DÍA</span>
-                    {% endif %}
+                    <div class="flex items-center gap-1">
+                        {% if c.activo == 0 %}
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-xs bg-slate-200 text-slate-700 border border-slate-300 font-mono">BAJA</span>
+                        {% elif c.deuda_actual >= c.limite_credito %}
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-xs bg-red-100 text-red-800 border border-red-200 font-mono">LÍMITE</span>
+                        {% elif c.deuda_actual > 0 %}
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-xs bg-amber-100 text-amber-800 border border-amber-200 font-mono">SALDO</span>
+                        {% else %}
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-xs bg-emerald-100 text-emerald-800 border border-emerald-200 font-mono">AL DÍA</span>
+                        {% endif %}
+                    </div>
                 </div>
 
                 <div class="text-[11px] text-slate-500 mt-2 flex items-center gap-1">
@@ -50,14 +71,14 @@
                 <!-- Barra de Línea de Crédito -->
                 <div class="mt-3 pt-2.5 border-t border-slate-100">
                     <div class="flex justify-between text-[11px] font-mono mb-1">
-                        <span class="text-slate-500">Deuda: <strong class="text-slate-900">{{ c.deuda_actual | moneda }}</strong></span>
-                        <span class="text-slate-500">Límite: <strong class="text-slate-900">{{ c.limite_credito | moneda }}</strong></span>
+                        <span class="text-slate-500">Deuda: <strong class="text-slate-900">{{ c.deuda_actual | moneda(c.moneda) }}</strong></span>
+                        <span class="text-slate-500">Límite: <strong class="text-slate-900">{{ c.limite_credito | moneda(c.moneda) }}</strong></span>
                     </div>
                     <div class="w-full bg-slate-200 h-1.5 rounded-xs overflow-hidden">
                         <div class="h-full {{ 'bg-red-500' if pct > 80 else 'bg-[#1a365d]' }}" style="width: {{ [pct, 100] | min }}%"></div>
                     </div>
                     <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-mono">
-                        <span>Disponible: <strong class="text-emerald-700 font-bold">{{ disp | moneda }}</strong></span>
+                        <span>Disponible: <strong class="text-emerald-700 font-bold">{{ disp | moneda(c.moneda) }}</strong></span>
                         <span>{{ pct | round(1) }}% en uso</span>
                     </div>
                 </div>
@@ -70,7 +91,7 @@
                     </div>
                     <div class="flex justify-between">
                         <span class="text-slate-500 font-sans">Moratoria:</span>
-                        <span class="font-bold text-red-600">{{ c.tipo_tasa_mora }} {{ (c.tasa_mora * 100) | round(2) }}%</span>
+                        <span class="font-bold text-red-600">{{ c.tipo_tasa_mora }} {{ (c.tasa_mora * 100) | round(2) }}% ({{ c.cap_mora }})</span>
                     </div>
                     <div class="flex justify-between">
                         <span class="text-slate-500 font-sans">Ciclo:</span>
@@ -83,12 +104,43 @@
                 </div>
             </div>
 
-            <!-- Footer Action -->
-            <div class="mt-3 pt-2 border-t border-slate-100 flex justify-end">
+            <!-- Footer Actions -->
+            <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <button type="button"
+                            onclick="abrirEditarCliente(this)"
+                            data-id="{{ c.id }}"
+                            data-nombres="{{ c.nombres }}"
+                            data-apellidos="{{ c.apellidos }}"
+                            data-direccion="{{ c.direccion }}"
+                            data-telefono="{{ c.telefono }}"
+                            data-correo="{{ c.correo or '' }}"
+                            data-moneda="{{ c.moneda }}"
+                            data-limite="{{ c.limite_credito }}"
+                            data-plazo="{{ c.plazo_maximo_meses }}"
+                            data-corte="{{ c.dia_corte }}"
+                            data-pago="{{ c.dia_pago }}"
+                            data-tipo-comp="{{ c.tipo_tasa_comp }}"
+                            data-tasa-comp="{{ (c.tasa_comp * 100) | round(4) }}"
+                            data-cap-comp="{{ c.cap_comp }}"
+                            data-tipo-mora="{{ c.tipo_tasa_mora }}"
+                            data-tasa-mora="{{ (c.tasa_mora * 100) | round(4) }}"
+                            data-cap-mora="{{ c.cap_mora }}"
+                            data-cok="{{ (c.cok_anual * 100) | round(4) }}"
+                            class="text-[11px] font-bold text-slate-700 hover:text-blue-700 hover:underline cursor-pointer">
+                        Editar
+                    </button>
+                    <a href="{{ url_for('clientes_toggle', cliente_id=c.id) }}"
+                       class="text-[11px] font-bold {{ 'text-red-600 hover:underline' if c.activo == 1 else 'text-emerald-700 hover:underline' }}">
+                        {{ 'Dar de Baja' if c.activo == 1 else 'Reactivar' }}
+                    </a>
+                </div>
+                {% if c.activo == 1 %}
                 <a href="{{ url_for('pos_credito') }}" class="text-[11px] font-bold text-blue-700 hover:underline flex items-center gap-1">
-                    <span>Emitir venta a crédito</span>
+                    <span>Venta a crédito</span>
                     <i data-lucide="arrow-right" class="w-3 h-3"></i>
                 </a>
+                {% endif %}
             </div>
         </div>
         {% endfor %}
@@ -149,15 +201,21 @@
 
             <!-- Parámetros Financieros -->
             <div class="bg-slate-50 p-3 rounded-xs border border-slate-200 space-y-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600 block font-mono">Condiciones de Crédito Contractual</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600 block font-mono">Condiciones de Crédito Contractual (Base 360 Días)</span>
                 
                 <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Límite Crédito *</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">
+                            Límite Crédito *
+                            <span class="help-tip" data-tip="Tope máximo de deuda que puede acumular el cliente simultáneamente.">?</span>
+                        </label>
                         <input type="number" step="10.0" name="limite_credito" required value="500.0" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono font-bold text-blue-900">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Plazo Máx. (Meses)</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">
+                            Plazo Máx. (Meses)
+                            <span class="help-tip" data-tip="Número máximo de cuotas mensuales permitidas en el Método Francés.">?</span>
+                        </label>
                         <input type="number" min="1" max="24" name="plazo_maximo_meses" required value="6" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                     </div>
                     <div>
@@ -171,18 +229,27 @@
 
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Día Corte Mensual *</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">
+                            Día Corte Mensual *
+                            <span class="help-tip" data-tip="Día del mes en que cierra el ciclo. Compras posteriores pasan al siguiente mes.">?</span>
+                        </label>
                         <input type="number" min="1" max="28" name="dia_corte" required value="20" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Día Pago Mensual *</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">
+                            Día Pago Mensual *
+                            <span class="help-tip" data-tip="Día pactado de vencimiento mensual; pagos posteriores devengan mora.">?</span>
+                        </label>
                         <input type="number" min="1" max="28" name="dia_pago" required value="26" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tasa Comp. *</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">
+                            Tasa Comp. *
+                            <span class="help-tip" data-tip="TEA = Efectiva Anual. TNA = Nominal Anual (se convierte usando capitalización).">?</span>
+                        </label>
                         <select name="tipo_tasa_comp" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
                             <option value="TEA">TEA</option>
                             <option value="TNA">TNA</option>
@@ -201,21 +268,42 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tasa Moratoria Anual (%)</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tipo Mora *</label>
+                        <select name="tipo_tasa_mora" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
+                            <option value="TEA">TEA</option>
+                            <option value="TNA">TNA</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">
+                            Tasa Mora (%)
+                            <span class="help-tip" data-tip="Aplicada exclusivamente sobre el total exigible tras vencer la fecha pactada.">?</span>
+                        </label>
                         <input type="number" step="0.01" name="tasa_mora" required value="5.0" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono text-red-600 font-bold">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">COK Comercio (%)</label>
-                        <input type="number" step="0.01" name="cok_anual" required value="15.0" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Cap. Mora</label>
+                        <select name="cap_mora" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
+                            <option value="Diaria">Diaria (360)</option>
+                            <option value="Mensual">Mensual (12)</option>
+                        </select>
                     </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">
+                        COK Comercio Anual (%)
+                        <span class="help-tip" data-tip="Costo de oportunidad del capital usado para evaluar el VAN del crédito.">?</span>
+                    </label>
+                    <input type="number" step="0.01" name="cok_anual" required value="15.0" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                 </div>
 
                 <div class="pt-1">
                     <label class="flex items-center text-[11px] text-slate-700">
                         <input type="checkbox" name="crear_usuario_web" checked class="rounded-xs border-slate-300 text-blue-600 mr-1.5">
-                        Generar cuenta de acceso web para consulta móvil del cliente.
+                        Generar cuenta de acceso web para consulta móvil del cliente (usuario: cli_DNI).
                     </label>
                 </div>
             </div>
@@ -231,4 +319,174 @@
         </form>
     </div>
 </div>
+
+<!-- Modal Editar Cliente -->
+<div id="modal-editar-cliente" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-md max-w-xl w-full p-5 shadow-xl border border-slate-300 max-h-[90vh] overflow-y-auto">
+        <div class="flex justify-between items-center pb-2.5 border-b border-slate-200">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900">Editar Condiciones del Cliente</h3>
+            <button onclick="document.getElementById('modal-editar-cliente').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <form id="form-editar-cliente" action="" method="POST" class="mt-3.5 space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Nombres *</label>
+                    <input type="text" id="ed-cli-nombres" name="nombres" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Apellidos *</label>
+                    <input type="text" id="ed-cli-apellidos" name="apellidos" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Teléfono *</label>
+                    <input type="text" id="ed-cli-telefono" name="telefono" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Correo</label>
+                    <input type="email" id="ed-cli-correo" name="correo" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Dirección *</label>
+                <input type="text" id="ed-cli-direccion" name="direccion" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-xs border border-slate-200 space-y-2">
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Límite Crédito *</label>
+                        <input type="number" step="10.0" id="ed-cli-limite" name="limite_credito" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono font-bold text-blue-900">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Plazo Máx. (Meses)</label>
+                        <input type="number" min="1" max="24" id="ed-cli-plazo" name="plazo_maximo_meses" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Moneda</label>
+                        <select id="ed-cli-moneda" name="moneda" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
+                            <option value="PEN">PEN (Soles)</option>
+                            <option value="USD">USD ($)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Día Corte *</label>
+                        <input type="number" min="1" max="28" id="ed-cli-corte" name="dia_corte" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Día Pago *</label>
+                        <input type="number" min="1" max="28" id="ed-cli-pago" name="dia_pago" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tasa Comp. *</label>
+                        <select id="ed-cli-tipo-comp" name="tipo_tasa_comp" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
+                            <option value="TEA">TEA</option>
+                            <option value="TNA">TNA</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Valor Anual (%)</label>
+                        <input type="number" step="0.01" id="ed-cli-tasa-comp" name="tasa_comp" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Cap. TNA</label>
+                        <select id="ed-cli-cap-comp" name="cap_comp" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
+                            <option value="Diaria">Diaria (360)</option>
+                            <option value="Mensual">Mensual (12)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tipo Mora *</label>
+                        <select id="ed-cli-tipo-mora" name="tipo_tasa_mora" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
+                            <option value="TEA">TEA</option>
+                            <option value="TNA">TNA</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tasa Mora (%)</label>
+                        <input type="number" step="0.01" id="ed-cli-tasa-mora" name="tasa_mora" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono text-red-600 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Cap. Mora</label>
+                        <select id="ed-cli-cap-mora" name="cap_mora" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
+                            <option value="Diaria">Diaria (360)</option>
+                            <option value="Mensual">Mensual (12)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">COK Comercio (%)</label>
+                    <input type="number" step="0.01" id="ed-cli-cok" name="cok_anual" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                <button type="button" onclick="document.getElementById('modal-editar-cliente').classList.add('hidden')" class="btn-win32">
+                    Cancelar
+                </button>
+                <button type="submit" class="btn-win32 btn-win32-primary">
+                    Guardar Cambios
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function filtrarClientes() {
+        const q = (document.getElementById('buscador-clientes').value || '').toLowerCase().trim();
+        const est = document.getElementById('filtro-estado-cli').value;
+        document.querySelectorAll('.tarjeta-cliente').forEach(card => {
+            const matchQ = !q || card.dataset.search.includes(q);
+            let matchE = true;
+            if (est === 'Activos') matchE = card.dataset.activo === '1';
+            else if (est === 'Baja') matchE = card.dataset.activo === '0';
+            else if (est === 'Deuda') matchE = card.dataset.deuda === '1';
+
+            if (matchQ && matchE) card.classList.remove('hidden');
+            else card.classList.add('hidden');
+        });
+    }
+
+    function abrirEditarCliente(btn) {
+        const id = btn.dataset.id;
+        document.getElementById('form-editar-cliente').action = "{{ url_for('clientes_editar', cliente_id=0) }}".replace('/0/', `/${id}/`);
+        document.getElementById('ed-cli-nombres').value = btn.dataset.nombres;
+        document.getElementById('ed-cli-apellidos').value = btn.dataset.apellidos;
+        document.getElementById('ed-cli-direccion').value = btn.dataset.direccion;
+        document.getElementById('ed-cli-telefono').value = btn.dataset.telefono;
+        document.getElementById('ed-cli-correo').value = btn.dataset.correo;
+        document.getElementById('ed-cli-moneda').value = btn.dataset.moneda;
+        document.getElementById('ed-cli-limite').value = btn.dataset.limite;
+        document.getElementById('ed-cli-plazo').value = btn.dataset.plazo;
+        document.getElementById('ed-cli-corte').value = btn.dataset.corte;
+        document.getElementById('ed-cli-pago').value = btn.dataset.pago;
+        document.getElementById('ed-cli-tipo-comp').value = btn.dataset.tipoComp;
+        document.getElementById('ed-cli-tasa-comp').value = btn.dataset.tasaComp;
+        document.getElementById('ed-cli-cap-comp').value = btn.dataset.capComp;
+        document.getElementById('ed-cli-tipo-mora').value = btn.dataset.tipoMora;
+        document.getElementById('ed-cli-tasa-mora').value = btn.dataset.tasaMora;
+        document.getElementById('ed-cli-cap-mora').value = btn.dataset.capMora;
+        document.getElementById('ed-cli-cok').value = btn.dataset.cok;
+        document.getElementById('modal-editar-cliente').classList.remove('hidden');
+    }
+</script>
 {% endblock %}

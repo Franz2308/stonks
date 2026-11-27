@@ -101,8 +101,8 @@
                     </div>
                 </div>
                 <div>
-                    <div class="text-[10px] text-slate-500 font-sans uppercase">TIR Promedio</div>
-                    <div class="text-xs font-bold text-emerald-700">28.50% Anual</div>
+                    <div class="text-[10px] text-slate-500 font-sans uppercase">TEA Eq. Promedio</div>
+                    <div class="text-xs font-bold text-emerald-700">{{ stats.tir_promedio }}% Anual</div>
                 </div>
             </div>
         </div>
@@ -125,7 +125,7 @@
                             <div class="text-[10px] font-mono text-slate-500">Vencimiento: {{ l.fecha_pago_pactada }}</div>
                         </div>
                         <div class="text-right">
-                            <div class="text-xs font-black text-[#1a365d] font-mono">{{ l.total_exigible | moneda }}</div>
+                            <div class="text-xs font-black text-[#1a365d] font-mono">{{ l.total_exigible | moneda(l.cliente_moneda) }}</div>
                             <a href="{{ url_for('liquidacion_detalle', liq_id=l.id) }}" class="text-[10px] font-bold text-blue-600 hover:underline">
                                 Ver Detalle &rarr;
                             </a>
@@ -185,13 +185,13 @@
                             <span class="text-slate-400 font-mono">(Corte: {{ c.dia_corte }} &bull; Pago: {{ c.dia_pago }})</span>
                         </td>
                         <td class="px-3 py-2 text-right font-mono text-slate-700">
-                            {{ c.limite_credito | moneda }}
+                            {{ c.limite_credito | moneda(c.moneda) }}
                         </td>
                         <td class="px-3 py-2 text-right font-mono font-bold {{ 'text-red-600' if c.deuda_actual > 0 else 'text-slate-400' }}">
-                            {{ c.deuda_actual | moneda }}
+                            {{ c.deuda_actual | moneda(c.moneda) }}
                         </td>
                         <td class="px-3 py-2 text-right font-mono font-bold text-emerald-700">
-                            {{ disp | moneda }}
+                            {{ disp | moneda(c.moneda) }}
                         </td>
                         <td class="px-3 py-2 text-center">
                             {% if pct_uso >= 95 %}

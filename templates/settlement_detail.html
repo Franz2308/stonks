@@ -5,10 +5,16 @@
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-4">
     <!-- Barra de Acciones Superior -->
-    <div class="flex items-center justify-between pb-3 border-b border-slate-300">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-300 no-print">
+        {% if session.rol == 'cliente' %}
+        <a href="{{ url_for('customer_portal') }}" class="btn-win32">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5 mr-1"></i> Volver a mi cuenta
+        </a>
+        {% else %}
         <a href="{{ url_for('liquidaciones') }}" class="btn-win32">
             <i data-lucide="arrow-left" class="w-3.5 h-3.5 mr-1"></i> Volver a listados
         </a>
+        {% endif %}
         <div class="flex items-center space-x-2">
             <button onclick="window.print()" class="btn-win32">
                 <i data-lucide="printer" class="w-3.5 h-3.5 mr-1"></i> Imprimir Comprobante
@@ -53,17 +59,19 @@
                 <div class="font-bold text-blue-700 text-sm mt-0.5">{{ liq.fecha_pago_pactada }}</div>
             </div>
             <div>
-                <span class="text-slate-500 font-bold uppercase text-[10px] block">Tasa Compensatoria:</span>
-                <div class="font-bold text-slate-900 text-sm mt-0.5">{{ liq.tipo_tasa_comp }} {{ (liq.tasa_comp * 100) | round(2) }}%</div>
+                <span class="text-slate-500 font-bold uppercase text-[10px] block">Tasa Compensatoria (Base 360):</span>
+                <div class="font-bold text-slate-900 text-sm mt-0.5">{{ liq.tipo_tasa_comp }} {{ (liq.tasa_comp * 100) | round(2) }}% ({{ liq.cap_comp }})</div>
+                <div class="text-[10px] text-slate-500">TED: {{ ted_comp | porcentaje(7) }}</div>
             </div>
         </div>
 
-        <!-- Detalle de Compras Cronológicas (Numeral 6 Enunciado) -->
+        <!-- Detalle de Compras a Fin de Mes Liquidadas -->
+        {% if ventas %}
         <div>
             <div class="card-header-bundlerock rounded-t-xs border border-b-0 border-slate-300 flex items-center justify-between">
                 <span class="flex items-center">
                     <i data-lucide="list-ordered" class="w-3.5 h-3.5 mr-1.5 text-blue-700"></i>
-                    Detalle de Compras del Ciclo (Ordenadas Cronológicamente)
+                    Compras a Fin de Mes del Ciclo (Ordenadas Cronológicamente)
                 </span>
                 <span class="text-[10px] font-mono text-slate-400">Total: {{ ventas | length }}</span>
             </div>
@@ -73,7 +81,7 @@
                         <tr>
                             <th class="p-2.5">Ticket / Fecha</th>
                             <th class="p-2.5">Hora</th>
-                            <th class="p-2.5">Modalidad</th>
+                            <th class="p-2.5">Origen</th>
                             <th class="p-2.5 text-right">Capital Compra</th>
                             <th class="p-2.5 text-right">Interés Comp.</th>
                             <th class="p-2.5 text-right">Total Ítem</th>
@@ -88,35 +96,99 @@
                             </td>
                             <td class="p-2.5 text-slate-600 font-mono">{{ v.hora_compra }}</td>
                             <td class="p-2.5 font-sans">
-                                {% if v.modalidad == 'Fin_De_Mes' %}
-                                <span class="px-1.5 py-0.5 border border-blue-200 bg-blue-50 text-blue-800 font-bold text-[10px]">Fin de Mes</span>
+                                {% if v.es_post_corte == 1 %}
+                                <span class="px-1.5 py-0.5 border border-amber-200 bg-amber-50 text-amber-800 font-bold text-[10px]">Diferida Post-Corte</span>
                                 {% else %}
-                                <span class="px-1.5 py-0.5 border border-purple-200 bg-purple-50 text-purple-800 font-bold text-[10px]">En Cuotas</span>
+                                <span class="px-1.5 py-0.5 border border-blue-200 bg-blue-50 text-blue-800 font-bold text-[10px]">Fin de Mes</span>
                                 {% endif %}
                             </td>
-                            <td class="p-2.5 text-right font-medium text-slate-700 font-mono">{{ v.monto_total_lista | moneda }}</td>
-                            <td class="p-2.5 text-right text-emerald-700 font-medium font-mono">{{ v.total_intereses | moneda }}</td>
-                            <td class="p-2.5 text-right font-bold text-slate-900 font-mono">{{ v.total_a_pagar | moneda }}</td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="6" class="p-4 text-center text-slate-400 font-sans">No hay compras registradas en este corte.</td>
+                            <td class="p-2.5 text-right font-medium text-slate-700 font-mono">{{ v.monto_total_lista | moneda(liq.moneda) }}</td>
+                            <td class="p-2.5 text-right text-emerald-700 font-medium font-mono">{{ v.total_intereses | moneda(liq.moneda) }}</td>
+                            <td class="p-2.5 text-right font-bold text-slate-900 font-mono">{{ v.total_a_pagar | moneda(liq.moneda) }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
         </div>
+        {% endif %}
+
+        <!-- Detalle de Cuotas del Método Francés Incluidas en el Corte -->
+        {% if cuotas %}
+        <div>
+            <div class="card-header-bundlerock rounded-t-xs border border-b-0 border-slate-300 flex items-center justify-between">
+                <span class="flex items-center">
+                    <i data-lucide="calendar-check" class="w-3.5 h-3.5 mr-1.5 text-indigo-700"></i>
+                    Cuotas del Método Francés Exigibles en el Período
+                </span>
+                <span class="text-[10px] font-mono text-slate-400">Total: {{ cuotas | length }}</span>
+            </div>
+            <div class="border border-slate-300 rounded-b-xs overflow-hidden">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-100 text-slate-600 font-bold border-b border-slate-300 font-mono uppercase tracking-wider">
+                        <tr>
+                            <th class="p-2.5">Ticket / Cuota</th>
+                            <th class="p-2.5">Vencimiento</th>
+                            <th class="p-2.5 text-right">Amortización Capital</th>
+                            <th class="p-2.5 text-right">Interés Comp.</th>
+                            <th class="p-2.5 text-right">Cuota Fija</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 text-xs">
+                        {% for q in cuotas %}
+                        <tr class="hover:bg-blue-50/40">
+                            <td class="p-2.5 font-mono">
+                                <span class="font-bold text-slate-900">{{ q.num_ticket }}</span>
+                                <span class="ml-1 px-1.5 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-800 text-[10px] font-sans font-bold">Cuota {{ q.numero_cuota }} / {{ q.num_cuotas }}</span>
+                            </td>
+                            <td class="p-2.5 font-mono text-slate-700">{{ q.fecha_vencimiento }}</td>
+                            <td class="p-2.5 text-right font-mono text-slate-700">{{ q.amortizacion | moneda(liq.moneda) }}</td>
+                            <td class="p-2.5 text-right font-mono text-emerald-700">{{ q.interes | moneda(liq.moneda) }}</td>
+                            <td class="p-2.5 text-right font-mono font-bold text-[#1a365d]">{{ q.cuota | moneda(liq.moneda) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if not ventas and not cuotas %}
+        <div class="p-4 text-center text-slate-400 border border-slate-300 rounded-xs text-xs">
+            No se encontraron compras ni cuotas vinculadas a este corte.
+        </div>
+        {% endif %}
+
+        <!-- Compras Post-Corte Diferidas al Siguiente Mes -->
+        {% if ventas_diferidas %}
+        <div class="p-3 rounded-xs bg-amber-50 border border-amber-300 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold text-amber-950">
+                <span class="flex items-center gap-1.5">
+                    <i data-lucide="clock" class="w-4 h-4 text-amber-700"></i>
+                    Compras Post-Corte Diferidas al Siguiente Mes (No exigibles en este corte)
+                </span>
+                <span class="text-[10px] font-mono uppercase">Regla Numeral 5</span>
+            </div>
+            <div class="space-y-1 font-mono text-[11px] text-amber-900">
+                {% for vd in ventas_diferidas %}
+                <div class="flex justify-between border-t border-amber-200 pt-1">
+                    <span>{{ vd.num_ticket }} ({{ vd.fecha_compra }}) &rarr; Pasa al {{ vd.fecha_pago_pactada }}</span>
+                    <strong>{{ vd.monto_total_lista | moneda(liq.moneda) }}</strong>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
 
         <!-- Liquidación Financiera y Mora Diferenciada -->
         <div class="bg-slate-50 p-4 rounded-xs border border-slate-300 space-y-2.5 font-mono text-xs">
             <div class="flex justify-between text-slate-700">
-                <span class="font-sans">Subtotal Capital Compras a Fin de Mes:</span>
-                <strong class="text-slate-900">{{ liq.subtotal_capital | moneda }}</strong>
+                <span class="font-sans">Subtotal Capital Exigible (Compras + Amortización Cuotas):</span>
+                <strong class="text-slate-900">{{ liq.subtotal_capital | moneda(liq.moneda) }}</strong>
             </div>
             <div class="flex justify-between text-slate-700">
-                <span class="font-sans">Intereses Compensatorios Acumulados (Fecha compra &rarr; Fecha pactada):</span>
-                <strong class="text-emerald-700">+ {{ liq.total_interes_compensatorio | moneda }}</strong>
+                <span class="font-sans">Intereses Compensatorios Acumulados:</span>
+                <strong class="text-emerald-700">+ {{ liq.total_interes_compensatorio | moneda(liq.moneda) }}</strong>
             </div>
 
             <!-- ÍTEM DIFERENCIADO DE MORA SEGÚN NUMERAL 6 DEL ENUNCIADO -->
@@ -125,11 +197,13 @@
                 <div>
                     <span class="flex items-center font-bold font-sans">
                         <i data-lucide="alert-triangle" class="w-3.5 h-3.5 mr-1 text-red-600"></i>
-                        Intereses por mora ({{ dias_mora }} días transcurridos tras vencimiento)
+                        Intereses por mora ({{ dias_mora if dias_mora > 0 else liq.dias_mora }} días transcurridos tras vencimiento)
                     </span>
-                    <span class="text-[10px] text-red-700 block mt-0.5">Tasa Moratoria: {{ liq.tipo_tasa_mora }} {{ (liq.tasa_mora * 100) | round(2) }}%</span>
+                    <span class="text-[10px] text-red-700 block mt-0.5">
+                        Tasa Moratoria: {{ liq.tipo_tasa_mora }} {{ (liq.tasa_mora * 100) | round(2) }}% ({{ liq.cap_mora }}) &bull; TED Mora: {{ ted_mora | porcentaje(7) }}
+                    </span>
                 </div>
-                <span class="text-sm font-bold text-red-700">+ {{ (interes_mora if dias_mora > 0 else liq.total_interes_mora) | moneda }}</span>
+                <span class="text-sm font-bold text-red-700">+ {{ (interes_mora if dias_mora > 0 else liq.total_interes_mora) | moneda(liq.moneda) }}</span>
             </div>
             {% endif %}
 
@@ -139,7 +213,7 @@
                     <div class="text-[10px] text-slate-400 font-sans">Pago íntegro sin abonos parciales según política del curso</div>
                 </div>
                 <div class="text-xl font-bold text-[#1a365d]">
-                    {{ (total_con_mora if dias_mora > 0 else liq.total_exigible) | moneda }}
+                    {{ (total_con_mora if dias_mora > 0 else liq.total_exigible) | moneda(liq.moneda) }}
                 </div>
             </div>
         </div>

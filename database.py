@@ -129,9 +129,11 @@ def init_db():
         es_post_corte INTEGER DEFAULT 0,
         fecha_corte_aplicada DATE,
         fecha_pago_pactada DATE,
+        liquidacion_id INTEGER,
         fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (tienda_id) REFERENCES tiendas (id),
-        FOREIGN KEY (cliente_id) REFERENCES clientes (id)
+        FOREIGN KEY (cliente_id) REFERENCES clientes (id),
+        FOREIGN KEY (liquidacion_id) REFERENCES liquidaciones_corte (id)
     );
     """)
     
@@ -164,7 +166,9 @@ def init_db():
         mora_acumulada REAL DEFAULT 0.0,
         estado TEXT DEFAULT 'Pendiente' CHECK(estado IN ('Pendiente', 'Pagada', 'En_Mora')),
         fecha_pago_real DATE,
-        FOREIGN KEY (venta_id) REFERENCES ventas (id)
+        liquidacion_id INTEGER,
+        FOREIGN KEY (venta_id) REFERENCES ventas (id),
+        FOREIGN KEY (liquidacion_id) REFERENCES liquidaciones_corte (id)
     );
     """)
     
@@ -212,6 +216,28 @@ def init_db():
         FOREIGN KEY (liquidacion_id) REFERENCES liquidaciones_corte (id),
         FOREIGN KEY (venta_id) REFERENCES ventas (id)
     );
+    """)
+
+    # Migración segura de columnas para bases de datos SQLite existentes
+    for tabla in ("ventas", "cuotas_cronograma"):
+        cols = [row["name"] for row in cursor.execute(f"PRAGMA table_info({tabla})").fetchall()]
+        if "liquidacion_id" not in cols:
+            cursor.execute(f"ALTER TABLE {tabla} ADD COLUMN liquidacion_id INTEGER;")
+
+    # Enlazar ventas Fin_De_Mes históricas que pertenezcan a liquidaciones previas sin vínculo explícito
+    cursor.execute("""
+        UPDATE ventas
+        SET liquidacion_id = (
+            SELECT l.id FROM liquidaciones_corte l
+            WHERE l.cliente_id = ventas.cliente_id
+              AND l.tienda_id = ventas.tienda_id
+              AND ventas.modalidad = 'Fin_De_Mes'
+              AND ventas.es_post_corte = 0
+              AND ventas.fecha_compra <= l.fecha_corte
+            ORDER BY l.fecha_corte ASC
+            LIMIT 1
+        )
+        WHERE liquidacion_id IS NULL AND modalidad = 'Fin_De_Mes' AND es_post_corte = 0;
     """)
     
     conn.commit()

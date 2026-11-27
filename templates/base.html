@@ -37,6 +37,28 @@
         }
     </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/bundlerock.css') }}">
+    <style>
+        .help-tip {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 14px; height: 14px; border-radius: 9999px;
+            background: #e2e8f0; color: #334155; font-size: 9px; font-weight: 800;
+            cursor: help; position: relative; margin-left: 3px; border: 1px solid #cbd5e1;
+            font-family: var(--font-mono);
+        }
+        .help-tip:hover::after {
+            content: attr(data-tip);
+            position: absolute; bottom: 130%; left: 50%; transform: translateX(-50%);
+            background: #0f172a; color: #f8fafc; padding: 6px 8px; border-radius: 4px;
+            font-size: 10px; font-weight: 500; font-family: var(--font-sans);
+            line-height: 1.35; width: 220px; z-index: 90; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            white-space: normal; text-transform: none; letter-spacing: normal; pointer-events: none;
+        }
+        @media print {
+            header, nav, footer, .no-print { display: none !important; }
+            body, main { background: #ffffff !important; overflow: visible !important; padding: 0 !important; }
+            .card-bundlerock { border-color: #94a3b8 !important; box-shadow: none !important; }
+        }
+    </style>
     <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Chart.js CDN -->
@@ -137,6 +159,10 @@
                 <i data-lucide="calculator" class="w-3.5 h-3.5 text-slate-700"></i>
                 <span>Calculadora Financiera</span>
             </a>
+            <button type="button" onclick="document.getElementById('modal-ayuda-global').classList.remove('hidden')" class="btn-win32 bg-amber-50 border-amber-300 text-amber-950 hover:bg-amber-100">
+                <i data-lucide="help-circle" class="w-3.5 h-3.5 text-amber-700"></i>
+                <span>Guía y Ayuda</span>
+            </button>
         </div>
     </nav>
     {% endif %}
@@ -189,6 +215,54 @@
             <span>Stonks v2.4</span>
         </div>
     </footer>
+
+    <!-- Modal Global de Ayuda y Asistencia Técnica (Sección 9.d) -->
+    <div id="modal-ayuda-global" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 hidden no-print">
+        <div class="bg-white rounded-md max-w-2xl w-full shadow-xl border border-slate-300 max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="bg-[#1a365d] text-white px-4 py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="book-open" class="w-4 h-4 text-sky-300"></i>
+                    <span class="text-xs font-bold uppercase tracking-wider">Centro de Ayuda y Reglas Financieras (SI642 &bull; Anexo A)</span>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-ayuda-global').classList.add('hidden')" class="text-slate-300 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-3 text-xs text-slate-700 leading-relaxed">
+                <div class="p-2.5 bg-blue-50 border border-blue-200 rounded-xs">
+                    <strong class="text-blue-950 uppercase font-mono text-[10px] block mb-1">Flujo Operativo Recomendado</strong>
+                    <ol class="list-decimal list-inside space-y-0.5">
+                        <li><strong>Catálogo de Precios:</strong> Registre productos con precio al contado, precio de lista (crédito), modalidad e imagen.</li>
+                        <li><strong>Clientes y Políticas:</strong> Empadrone al cliente particular fijando límite, moneda, días de corte/pago y tasas (TEA/TNA).</li>
+                        <li><strong>POS Crédito:</strong> Registre consumos <em>A Fin de Mes</em> o <em>En Cuotas</em> (el sistema bloquea sobregiros).</li>
+                        <li><strong>Listados de Corte:</strong> Al cierre mensual genere el listado exigible (consolida fin de mes, post-corte previo y cuotas vencidas).</li>
+                        <li><strong>Caja y Prelación:</strong> Reciba el pago completo aplicando mora si hay retraso y el orden legal de imputación.</li>
+                    </ol>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xs">
+                        <strong class="text-slate-900 font-mono text-[10px] uppercase block mb-1">1. Convenciones Base (Anexo A)</strong>
+                        <p>Año comercial de <strong>360 días</strong> y mes de <strong>30 días</strong>. Las tasas se calculan con al menos <strong>7 decimales</strong> y los importes monetarios se redondean a <strong>2 decimales</strong>.</p>
+                    </div>
+                    <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xs">
+                        <strong class="text-slate-900 font-mono text-[10px] uppercase block mb-1">2. Método Francés + Gracia Total</strong>
+                        <p>Si la compra en cuotas ocurre antes del cierre del ciclo, los días hasta el día de pago del mes se capitalizan (<strong>gracia total</strong>) y las cuotas vencen cada 30 días desde el mes siguiente.</p>
+                    </div>
+                    <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xs">
+                        <strong class="text-slate-900 font-mono text-[10px] uppercase block mb-1">3. Regla de Corte Mensual</strong>
+                        <p>Compras realizadas <strong>hasta el día de corte</strong> se cobran en la fecha pactada del mes actual; compras <strong>post-corte</strong> pasan automáticamente al ciclo del mes siguiente.</p>
+                    </div>
+                    <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xs">
+                        <strong class="text-slate-900 font-mono text-[10px] uppercase block mb-1">4. Mora y Prelación Legal</strong>
+                        <p>Los pagos fuera de fecha generan el ítem separado <strong>Intereses por Mora</strong>. Todo cobro es íntegro (sin pagos parciales) y se imputa en orden: <strong>1° Mora &rarr; 2° Compensatorio &rarr; 3° Capital</strong>.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="px-4 py-2.5 bg-slate-100 border-t border-slate-200 flex justify-end">
+                <button type="button" onclick="document.getElementById('modal-ayuda-global').classList.add('hidden')" class="btn-win32 btn-win32-primary">Entendido</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Init Lucide Icons -->
     <script>

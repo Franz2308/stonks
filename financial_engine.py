@@ -19,6 +19,10 @@ DIAS_MES_COMERCIAL = 30
 DECIMALES_MONEDA = 2
 DECIMALES_TASA = 8
 
+def obtener_simbolo_moneda(moneda="PEN"):
+    """Devuelve el símbolo monetario correspondiente a PEN o USD."""
+    return "$" if str(moneda).upper().strip() == "USD" else "S/"
+
 def convertir_a_ted(tipo_tasa, valor_tasa_anual, capitalizacion="Diaria"):
     """
     Convierte una tasa anual (nominal o efectiva) a Tasa Efectiva Diaria (TED) base 360.
@@ -148,6 +152,16 @@ def calcular_metodo_frances_con_gracia(capital_inicial, fecha_compra, fecha_cort
         fecha_corte = datetime.strptime(fecha_corte, "%Y-%m-%d").date()
     if isinstance(primer_dia_pago_pactado, str):
         primer_dia_pago_pactado = datetime.strptime(primer_dia_pago_pactado, "%Y-%m-%d").date()
+
+    # Si la compra ocurre después del corte mensual o después del día de pago del ciclo,
+    # el ciclo de gracia se traslada al día de pago del mes siguiente.
+    if fecha_compra > fecha_corte or primer_dia_pago_pactado < fecha_compra:
+        next_month = primer_dia_pago_pactado.month + 1
+        next_year = primer_dia_pago_pactado.year
+        if next_month > 12:
+            next_month = 1
+            next_year += 1
+        primer_dia_pago_pactado = date(next_year, next_month, min(primer_dia_pago_pactado.day, 28))
         
     # Validar periodo de gracia total (días entre compra y primera fecha pactada de pago)
     dias_gracia = max(0, (primer_dia_pago_pactado - fecha_compra).days)

@@ -8,7 +8,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-slate-300">
         <div>
             <h1 class="text-xl font-bold text-slate-900 tracking-tight uppercase">Catálogo de Productos y Servicios</h1>
-            <p class="text-xs text-slate-500">Mantenimiento de precios al contado, precios de lista a crédito y modalidades de financiamiento.</p>
+            <p class="text-xs text-slate-500">Mantenimiento de precios al contado, precios de lista a crédito, imágenes y modalidades de financiamiento.</p>
         </div>
         <button onclick="document.getElementById('modal-nuevo-producto').classList.remove('hidden')" class="btn-win32 btn-win32-primary mt-2 sm:mt-0">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -16,16 +16,38 @@
         </button>
     </div>
 
+    <!-- Barra de Búsqueda y Filtros -->
+    <div class="card-bundlerock p-2.5 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2"></i>
+            <input type="text" id="buscador-productos" oninput="filtrarProductos()" placeholder="Buscar por código, descripción o marca..." class="w-full pl-8 pr-3 py-1 rounded-xs border border-slate-300 text-xs bg-white focus:outline-none focus:border-blue-600">
+        </div>
+        <div class="flex gap-2">
+            <select id="filtro-modalidad" onchange="filtrarProductos()" class="px-2 py-1 rounded-xs border border-slate-300 text-xs bg-white">
+                <option value="Todas">Todas las modalidades</option>
+                <option value="Ambas">Ambas</option>
+                <option value="Solo_Fin_De_Mes">Solo Fin de Mes</option>
+                <option value="Solo_Cuotas">Solo Cuotas</option>
+            </select>
+            <select id="filtro-estado-prod" onchange="filtrarProductos()" class="px-2 py-1 rounded-xs border border-slate-300 text-xs bg-white">
+                <option value="Todos">Todos los estados</option>
+                <option value="1">Solo Activos</option>
+                <option value="0">Dados de Baja</option>
+            </select>
+        </div>
+    </div>
+
     <!-- Tabla de Productos -->
     <div class="card-bundlerock overflow-hidden">
         <div class="card-header-bundlerock flex justify-between items-center">
             <span>Inventario Activo Comercial</span>
-            <span class="text-[10px] font-mono text-slate-400">{{ productos | length }} registros cargados</span>
+            <span id="contador-productos" class="text-[10px] font-mono text-slate-400">{{ productos | length }} registros cargados</span>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-100 text-slate-600 font-bold border-b border-slate-300 font-mono uppercase tracking-wider">
                     <tr>
+                        <th class="px-3 py-2">Imagen</th>
                         <th class="px-3 py-2">Código</th>
                         <th class="px-3 py-2">Descripción del Ítem</th>
                         <th class="px-3 py-2">Marca / Proveedor</th>
@@ -34,12 +56,21 @@
                         <th class="px-3 py-2 text-right">Precio Lista (Crédito)</th>
                         <th class="px-3 py-2 text-center">Modalidad</th>
                         <th class="px-3 py-2 text-center">Estado</th>
-                        <th class="px-3 py-2 text-right">Acción</th>
+                        <th class="px-3 py-2 text-right">Acciones</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200">
+                <tbody class="divide-y divide-slate-200" id="tabla-productos-body">
                     {% for p in productos %}
-                    <tr class="hover:bg-blue-50/40 transition">
+                    <tr class="hover:bg-blue-50/40 transition fila-producto {{ 'opacity-60 bg-slate-50' if p.activo == 0 }}"
+                        data-search="{{ (p.codigo ~ ' ' ~ p.descripcion ~ ' ' ~ (p.marca or '')) | lower }}"
+                        data-modalidad="{{ p.modalidad_permitida }}"
+                        data-activo="{{ p.activo }}">
+                        <td class="px-3 py-1.5">
+                            <img src="{{ p.imagen_url or 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=200' }}"
+                                 alt="{{ p.descripcion }}"
+                                 onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=200'"
+                                 class="w-9 h-9 object-cover rounded-xs border border-slate-300 bg-white">
+                        </td>
                         <td class="px-3 py-2 font-mono font-bold text-slate-800">
                             {{ p.codigo }}
                         </td>
@@ -85,7 +116,22 @@
                             </span>
                             {% endif %}
                         </td>
-                        <td class="px-3 py-2 text-right">
+                        <td class="px-3 py-2 text-right whitespace-nowrap space-x-2">
+                            <button type="button"
+                                    onclick="abrirEditarProducto(this)"
+                                    data-id="{{ p.id }}"
+                                    data-codigo="{{ p.codigo }}"
+                                    data-descripcion="{{ p.descripcion }}"
+                                    data-marca="{{ p.marca or '' }}"
+                                    data-proveedor="{{ p.proveedor or '' }}"
+                                    data-unidad="{{ p.unidad_medida }}"
+                                    data-contado="{{ p.precio_contado }}"
+                                    data-lista="{{ p.precio_lista }}"
+                                    data-modalidad="{{ p.modalidad_permitida }}"
+                                    data-imagen="{{ p.imagen_url or '' }}"
+                                    class="text-[11px] font-bold text-blue-700 hover:underline cursor-pointer">
+                                Editar
+                            </button>
                             <a href="{{ url_for('productos_toggle', prod_id=p.id) }}" class="text-[11px] font-bold {{ 'text-red-600 hover:underline' if p.activo == 1 else 'text-emerald-700 hover:underline' }}">
                                 {{ 'Dar de Baja' if p.activo == 1 else 'Reactivar' }}
                             </a>
@@ -100,7 +146,7 @@
 
 <!-- Modal Nuevo Producto (Win32 Style) -->
 <div id="modal-nuevo-producto" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-md max-w-lg w-full p-5 shadow-xl border border-slate-300">
+    <div class="bg-white rounded-md max-w-lg w-full p-5 shadow-xl border border-slate-300 max-h-[90vh] overflow-y-auto">
         <div class="flex justify-between items-center pb-2.5 border-b border-slate-200">
             <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900">Registrar Producto / Servicio</h3>
             <button onclick="document.getElementById('modal-nuevo-producto').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
@@ -108,7 +154,7 @@
             </button>
         </div>
 
-        <form action="{{ url_for('productos_alta') }}" method="POST" class="mt-3.5 space-y-3">
+        <form action="{{ url_for('productos_alta') }}" method="POST" enctype="multipart/form-data" class="mt-3.5 space-y-3">
             <div class="grid grid-cols-3 gap-2.5">
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Código *</label>
@@ -116,7 +162,7 @@
                 </div>
                 <div class="col-span-2">
                     <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Descripción *</label>
-                    <input type="text" name="descripcion" required placeholder="Descripción del producto" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
+                    <input type="text" name="descripcion" required placeholder="Descripción del producto o servicio" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
                 </div>
             </div>
 
@@ -144,20 +190,43 @@
 
             <div class="grid grid-cols-3 gap-2.5 bg-slate-50 p-2.5 rounded-xs border border-slate-200">
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">P. Contado (S/) *</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">
+                        P. Contado (S/) *
+                        <span class="help-tip" data-tip="Precio referencial si el cliente paga en efectivo al momento.">?</span>
+                    </label>
                     <input type="number" step="0.01" name="precio_contado" required placeholder="0.00" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono font-bold">
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-blue-900 mb-0.5">P. Lista Crédito *</label>
+                    <label class="block text-[10px] font-bold uppercase text-blue-900 mb-0.5">
+                        P. Lista Crédito *
+                        <span class="help-tip" data-tip="Valor final financiado sobre el cual se calculan intereses compensatorios y cuotas.">?</span>
+                    </label>
                     <input type="number" step="0.01" name="precio_lista" required placeholder="0.00" class="w-full px-2 py-1 rounded-sm border border-blue-400 text-xs font-mono font-black text-blue-900">
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Modalidad *</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">
+                        Modalidad *
+                        <span class="help-tip" data-tip="Define si el ítem puede venderse a fin de mes, en cuotas francesas o en ambas modalidades.">?</span>
+                    </label>
                     <select name="modalidad_permitida" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white">
                         <option value="Ambas">Ambas</option>
                         <option value="Solo_Fin_De_Mes">Fin de Mes</option>
                         <option value="Solo_Cuotas">Cuotas</option>
                     </select>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-2.5 rounded-xs border border-slate-200 space-y-2">
+                <span class="block text-[10px] font-bold uppercase text-slate-600">Imagen del Producto / Servicio (Numeral 2)</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Subir archivo local</label>
+                        <input type="file" name="imagen_archivo" accept="image/*" class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-xs file:border file:border-slate-300 file:text-[10px] file:font-semibold file:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">O pegar URL de imagen</label>
+                        <input type="url" name="imagen_url" placeholder="https://..." class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
+                    </div>
                 </div>
             </div>
 
@@ -172,4 +241,139 @@
         </form>
     </div>
 </div>
+
+<!-- Modal Editar Producto -->
+<div id="modal-editar-producto" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-md max-w-lg w-full p-5 shadow-xl border border-slate-300 max-h-[90vh] overflow-y-auto">
+        <div class="flex justify-between items-center pb-2.5 border-b border-slate-200">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900">Editar Producto / Servicio</h3>
+            <button onclick="document.getElementById('modal-editar-producto').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <form id="form-editar-producto" action="" method="POST" enctype="multipart/form-data" class="mt-3.5 space-y-3">
+            <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Código *</label>
+                    <input type="text" id="ed-prod-codigo" name="codigo" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Descripción *</label>
+                    <input type="text" id="ed-prod-descripcion" name="descripcion" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Marca</label>
+                    <input type="text" id="ed-prod-marca" name="marca" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Proveedor</label>
+                    <input type="text" id="ed-prod-proveedor" name="proveedor" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">U. Medida *</label>
+                    <select id="ed-prod-unidad" name="unidad_medida" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white">
+                        <option value="Unidad">Unidad</option>
+                        <option value="Lata">Lata</option>
+                        <option value="Bolsa">Bolsa</option>
+                        <option value="Botella">Botella</option>
+                        <option value="Pack">Pack</option>
+                        <option value="Saco">Saco</option>
+                        <option value="Kilogramo">Kilogramo (kg)</option>
+                        <option value="Litro">Litro (L)</option>
+                        <option value="Paquete">Paquete</option>
+                        <option value="Docena">Docena</option>
+                        <option value="Servicio">Servicio</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 bg-slate-50 p-2.5 rounded-xs border border-slate-200">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">P. Contado (S/) *</label>
+                    <input type="number" step="0.01" id="ed-prod-contado" name="precio_contado" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-blue-900 mb-0.5">P. Lista Crédito *</label>
+                    <input type="number" step="0.01" id="ed-prod-lista" name="precio_lista" required class="w-full px-2 py-1 rounded-sm border border-blue-400 text-xs font-mono font-black text-blue-900">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Modalidad *</label>
+                    <select id="ed-prod-modalidad" name="modalidad_permitida" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white">
+                        <option value="Ambas">Ambas</option>
+                        <option value="Solo_Fin_De_Mes">Fin de Mes</option>
+                        <option value="Solo_Cuotas">Cuotas</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-2.5 rounded-xs border border-slate-200 space-y-2">
+                <span class="block text-[10px] font-bold uppercase text-slate-600">Actualizar Imagen (Opcional)</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Subir archivo nuevo</label>
+                        <input type="file" name="imagen_archivo" accept="image/*" class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-xs file:border file:border-slate-300 file:text-[10px] file:font-semibold file:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">URL de imagen</label>
+                        <input type="text" id="ed-prod-imagen" name="imagen_url" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                <button type="button" onclick="document.getElementById('modal-editar-producto').classList.add('hidden')" class="btn-win32">
+                    Cancelar
+                </button>
+                <button type="submit" class="btn-win32 btn-win32-primary">
+                    Guardar Cambios
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function filtrarProductos() {
+        const q = (document.getElementById('buscador-productos').value || '').toLowerCase().trim();
+        const mod = document.getElementById('filtro-modalidad').value;
+        const est = document.getElementById('filtro-estado-prod').value;
+        const filas = document.querySelectorAll('.fila-producto');
+        let visibles = 0;
+
+        filas.forEach(tr => {
+            const matchQ = !q || tr.dataset.search.includes(q);
+            const matchM = mod === 'Todas' || tr.dataset.modalidad === mod;
+            const matchE = est === 'Todos' || tr.dataset.activo === est;
+            if (matchQ && matchM && matchE) {
+                tr.classList.remove('hidden');
+                visibles++;
+            } else {
+                tr.classList.add('hidden');
+            }
+        });
+        document.getElementById('contador-productos').innerText = `${visibles} registros visibles`;
+    }
+
+    function abrirEditarProducto(btn) {
+        const id = btn.dataset.id;
+        const baseAction = "{{ url_for('productos_editar', prod_id=0) }}".replace('/0/', `/${id}/`);
+        document.getElementById('form-editar-producto').action = baseAction;
+        document.getElementById('ed-prod-codigo').value = btn.dataset.codigo;
+        document.getElementById('ed-prod-descripcion').value = btn.dataset.descripcion;
+        document.getElementById('ed-prod-marca').value = btn.dataset.marca;
+        document.getElementById('ed-prod-proveedor').value = btn.dataset.proveedor;
+        document.getElementById('ed-prod-unidad').value = btn.dataset.unidad;
+        document.getElementById('ed-prod-contado').value = btn.dataset.contado;
+        document.getElementById('ed-prod-lista').value = btn.dataset.lista;
+        document.getElementById('ed-prod-modalidad').value = btn.dataset.modalidad;
+        document.getElementById('ed-prod-imagen').value = btn.dataset.imagen;
+        document.getElementById('modal-editar-producto').classList.remove('hidden');
+    }
+</script>
 {% endblock %}

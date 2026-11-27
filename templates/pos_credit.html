@@ -37,6 +37,7 @@
                                     data-limite="{{ c.limite_credito }}"
                                     data-deuda="{{ c.deuda_actual }}"
                                     data-disp="{{ disp }}"
+                                    data-moneda="{{ c.moneda }}"
                                     data-plazo="{{ c.plazo_maximo_meses }}"
                                     data-corte="{{ c.dia_corte }}"
                                     data-pago="{{ c.dia_pago }}"
@@ -46,7 +47,7 @@
                                     data-tasa-mora="{{ c.tasa_mora }}"
                                     data-tipo-mora="{{ c.tipo_tasa_mora }}"
                                     data-cok="{{ c.cok_anual }}">
-                                {{ c.nombres }} {{ c.apellidos }} ({{ c.num_documento }}) - Disp: S/ {{ disp | round(2) }}
+                                {{ c.nombres }} {{ c.apellidos }} ({{ c.num_documento }}) - Disp: {{ disp | moneda(c.moneda) }}
                             </option>
                             {% endfor %}
                         </select>
@@ -87,13 +88,24 @@
 
                     <div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
                         {% for p in productos %}
-                        <div class="p-2 rounded-xs border border-slate-200 bg-white flex items-center justify-between hover:bg-slate-50 transition">
+                        <div class="p-2 rounded-xs border border-slate-200 bg-white flex items-center justify-between hover:bg-slate-50 transition producto-pos-item"
+                             data-modalidad="{{ p.modalidad_permitida }}">
                             <div class="flex items-center gap-2.5">
-                                <div class="w-7 h-7 bg-slate-100 border border-slate-300 rounded-xs flex items-center justify-center shrink-0">
-                                    <i data-lucide="box" class="w-3.5 h-3.5 text-slate-600"></i>
-                                </div>
+                                <img src="{{ p.imagen_url or 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=200' }}"
+                                     alt="{{ p.descripcion }}"
+                                     onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=200'"
+                                     class="w-8 h-8 object-cover rounded-xs border border-slate-300 bg-slate-100 shrink-0">
                                 <div>
-                                    <div class="text-xs font-bold text-slate-900">{{ p.descripcion }}</div>
+                                    <div class="text-xs font-bold text-slate-900 flex items-center gap-1.5 flex-wrap">
+                                        <span>{{ p.descripcion }}</span>
+                                        {% if p.modalidad_permitida == 'Solo_Fin_De_Mes' %}
+                                        <span class="px-1 py-0.2 rounded-xs text-[9px] font-mono font-bold bg-blue-50 text-blue-800 border border-blue-200">SOLO FIN DE MES</span>
+                                        {% elif p.modalidad_permitida == 'Solo_Cuotas' %}
+                                        <span class="px-1 py-0.2 rounded-xs text-[9px] font-mono font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">SOLO CUOTAS</span>
+                                        {% else %}
+                                        <span class="px-1 py-0.2 rounded-xs text-[9px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">AMBAS</span>
+                                        {% endif %}
+                                    </div>
                                     <div class="text-[10px] text-slate-500 font-mono">
                                         Contado: {{ p.precio_contado | moneda }} &bull;
                                         <strong class="text-blue-800">Crédito: {{ p.precio_lista | moneda }}</strong> / {{ p.unidad_medida }}
@@ -105,8 +117,9 @@
                                 <span class="text-[10px] text-slate-400">Cant:</span>
                                 <input type="number" min="0" step="0.5" value="0" name="cantidad[]"
                                        data-precio="{{ p.precio_lista }}"
+                                       data-modalidad="{{ p.modalidad_permitida }}"
                                        onchange="recalcularCarrito()"
-                                       class="w-14 px-1.5 py-0.5 border border-slate-300 rounded-xs text-xs font-bold text-center input-cant">
+                                       class="w-14 px-1.5 py-0.5 border border-slate-300 rounded-xs text-xs font-bold text-center input-cant disabled:bg-slate-100 disabled:text-slate-400">
                             </div>
                         </div>
                         {% endfor %}
@@ -162,7 +175,10 @@
                     <!-- Configuración de Cuotas -->
                     <div id="panel-cuotas" class="hidden p-3 rounded-xs border border-indigo-300 bg-indigo-50/50 space-y-2">
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-800 mb-0.5">Plazo (Meses Comerciales) *</label>
+                            <label class="block text-[11px] font-bold text-slate-800 mb-0.5">
+                                Plazo (Meses Comerciales) *
+                                <span class="help-tip" data-tip="Limitado automáticamente al plazo máximo autorizado en el contrato del cliente.">?</span>
+                            </label>
                             <select id="num-cuotas-select" name="num_cuotas" onchange="recalcularTodo()" class="w-full px-2 py-1 rounded-sm border border-indigo-300 text-xs font-bold bg-white font-mono">
                                 <option value="2">2 Meses Comerciales</option>
                                 <option value="3" selected>3 Meses (Caso Enunciado)</option>
@@ -170,6 +186,7 @@
                                 <option value="6">6 Meses Comerciales</option>
                                 <option value="12">12 Meses Comerciales</option>
                             </select>
+                            <span id="txt-plazo-max-info" class="text-[10px] text-indigo-800 font-mono block mt-0.5"></span>
                         </div>
                         <div class="text-[10px] text-indigo-950 font-mono">
                             Gracia Total: Los días transcurridos hasta la fecha pactada se capitalizan al monto inicial.
@@ -285,6 +302,8 @@
             limite: parseFloat(opt.dataset.limite),
             deuda: parseFloat(opt.dataset.deuda),
             disp: parseFloat(opt.dataset.disp),
+            moneda: opt.dataset.moneda || 'PEN',
+            simbolo: (opt.dataset.moneda === 'USD') ? '$' : 'S/',
             plazoMax: parseInt(opt.dataset.plazo),
             diaCorte: parseInt(opt.dataset.corte),
             diaPago: parseInt(opt.dataset.pago),
@@ -295,14 +314,45 @@
             cok: parseFloat(opt.dataset.cok)
         };
 
-        document.getElementById('info-limite').innerText = `S/ ${clienteSeleccionado.limite.toFixed(2)}`;
-        document.getElementById('info-deuda').innerText = `S/ ${clienteSeleccionado.deuda.toFixed(2)}`;
-        document.getElementById('info-disp').innerText = `S/ ${clienteSeleccionado.disp.toFixed(2)}`;
+        const s = clienteSeleccionado.simbolo;
+        document.getElementById('info-limite').innerText = `${s} ${clienteSeleccionado.limite.toFixed(2)}`;
+        document.getElementById('info-deuda').innerText = `${s} ${clienteSeleccionado.deuda.toFixed(2)}`;
+        document.getElementById('info-disp').innerText = `${s} ${clienteSeleccionado.disp.toFixed(2)}`;
         document.getElementById('info-tasa').innerText = `${clienteSeleccionado.tipoComp} ${(clienteSeleccionado.tasaComp * 100).toFixed(2)}% (${clienteSeleccionado.capComp})`;
-        document.getElementById('info-ciclo').innerText = `Corte: ${clienteSeleccionado.diaCorte} • Pago: ${clienteSeleccionado.diaPago}`;
+        document.getElementById('info-ciclo').innerText = `Corte: ${clienteSeleccionado.diaCorte} • Pago: ${clienteSeleccionado.diaPago} • Máx: ${clienteSeleccionado.plazoMax}m`;
+
+        // Actualizar selector de cuotas según plazoMax del cliente
+        const selCuotas = document.getElementById('num-cuotas-select');
+        const currentVal = parseInt(selCuotas.value) || 3;
+        selCuotas.innerHTML = '';
+        for (let m = 1; m <= clienteSeleccionado.plazoMax; m++) {
+            const o = document.createElement('option');
+            o.value = m;
+            o.text = `${m} ${m === 1 ? 'Mes' : 'Meses'} Comerciales`;
+            if (m === Math.min(currentVal, clienteSeleccionado.plazoMax)) o.selected = true;
+            selCuotas.appendChild(o);
+        }
+        document.getElementById('txt-plazo-max-info').innerText = `Plazo máximo autorizado: ${clienteSeleccionado.plazoMax} meses.`;
 
         panel.classList.remove('hidden');
-        recalcularTodo();
+        recalcularCarrito();
+    }
+
+    function actualizarCompatibilidadProductos() {
+        document.querySelectorAll('.producto-pos-item').forEach(item => {
+            const modProd = item.dataset.modalidad;
+            const input = item.querySelector('.input-cant');
+            const incompatible = (modalidadActual === 'Cuotas' && modProd === 'Solo_Fin_De_Mes') ||
+                                 (modalidadActual === 'Fin_De_Mes' && modProd === 'Solo_Cuotas');
+            if (incompatible) {
+                input.value = 0;
+                input.disabled = true;
+                item.classList.add('opacity-45', 'bg-slate-50');
+            } else {
+                input.disabled = false;
+                item.classList.remove('opacity-45', 'bg-slate-50');
+            }
+        });
     }
 
     function cambiarModalidad(mod) {
@@ -326,7 +376,8 @@
             filaCuota.classList.add('hidden');
             previewCronograma.classList.add('hidden');
         }
-        recalcularTodo();
+        actualizarCompatibilidadProductos();
+        recalcularCarrito();
     }
 
     function recalcularCarrito() {
@@ -338,7 +389,8 @@
             totalCarrito += cant * precio;
         });
         totalCarrito = Math.round(totalCarrito * 100) / 100;
-        document.getElementById('resumen-subtotal').innerText = `S/ ${totalCarrito.toFixed(2)}`;
+        const s = clienteSeleccionado ? clienteSeleccionado.simbolo : 'S/';
+        document.getElementById('resumen-subtotal').innerText = `${s} ${totalCarrito.toFixed(2)}`;
         recalcularTodo();
     }
 
@@ -346,11 +398,12 @@
         const btn = document.getElementById('btn-confirmar');
         const alerta = document.getElementById('alerta-limite');
         const alertaTxt = document.getElementById('alerta-limite-texto');
+        const s = clienteSeleccionado ? clienteSeleccionado.simbolo : 'S/';
 
         if (!clienteSeleccionado || totalCarrito <= 0) {
             btn.disabled = true;
             alerta.classList.add('hidden');
-            document.getElementById('resumen-total').innerText = `S/ 0.00`;
+            document.getElementById('resumen-total').innerText = `${s} 0.00`;
             return;
         }
 
@@ -359,7 +412,7 @@
             btn.disabled = true;
             alerta.classList.remove('hidden');
             const exceso = totalCarrito - clienteSeleccionado.disp;
-            alertaTxt.innerText = `La compra (S/ ${totalCarrito.toFixed(2)}) supera el saldo disponible (S/ ${clienteSeleccionado.disp.toFixed(2)}) por S/ ${exceso.toFixed(2)}.`;
+            alertaTxt.innerText = `La compra (${s} ${totalCarrito.toFixed(2)}) supera el saldo disponible (${s} ${clienteSeleccionado.disp.toFixed(2)}) por ${s} ${exceso.toFixed(2)}.`;
             return;
         } else {
             alerta.classList.add('hidden');
@@ -396,11 +449,11 @@
                 if (res.success) {
                     const d = res.data;
                     document.getElementById('txt-dias-gracia').innerText = d.dias_gracia;
-                    document.getElementById('resumen-gracia').innerText = `S/ ${d.interes_gracia.toFixed(2)}`;
-                    document.getElementById('resumen-capitalizado').innerText = `S/ ${d.capital_capitalizado.toFixed(2)}`;
-                    document.getElementById('resumen-int-comp').innerText = `S/ ${(d.total_intereses - d.interes_gracia).toFixed(2)}`;
-                    document.getElementById('resumen-cuota').innerText = `S/ ${d.cuota_mensual_fija.toFixed(2)}`;
-                    document.getElementById('resumen-total').innerText = `S/ ${d.total_a_pagar.toFixed(2)}`;
+                    document.getElementById('resumen-gracia').innerText = `${s} ${d.interes_gracia.toFixed(2)}`;
+                    document.getElementById('resumen-capitalizado').innerText = `${s} ${d.capital_capitalizado.toFixed(2)}`;
+                    document.getElementById('resumen-int-comp').innerText = `${s} ${(d.total_intereses - d.interes_gracia).toFixed(2)}`;
+                    document.getElementById('resumen-cuota').innerText = `${s} ${d.cuota_mensual_fija.toFixed(2)}`;
+                    document.getElementById('resumen-total').innerText = `${s} ${d.total_a_pagar.toFixed(2)}`;
                     document.getElementById('txt-vencimiento').innerText = `1° cuota vence: ${d.cronograma[0].fecha_vencimiento}`;
 
                     const tbody = document.getElementById('cronograma-body');
@@ -410,10 +463,10 @@
                         tr.innerHTML = `
                             <td class="p-1 font-bold">${c.numero_cuota}</td>
                             <td class="p-1">${c.fecha_vencimiento}</td>
-                            <td class="p-1 text-right font-bold text-blue-800">S/ ${c.cuota.toFixed(2)}</td>
-                            <td class="p-1 text-right">S/ ${c.amortizacion.toFixed(2)}</td>
-                            <td class="p-1 text-right text-emerald-700">S/ ${c.interes.toFixed(2)}</td>
-                            <td class="p-1 text-right font-bold">S/ ${c.saldo_final.toFixed(2)}</td>
+                            <td class="p-1 text-right font-bold text-blue-800">${s} ${c.cuota.toFixed(2)}</td>
+                            <td class="p-1 text-right">${s} ${c.amortizacion.toFixed(2)}</td>
+                            <td class="p-1 text-right text-emerald-700">${s} ${c.interes.toFixed(2)}</td>
+                            <td class="p-1 text-right font-bold">${s} ${c.saldo_final.toFixed(2)}</td>
                         `;
                         tbody.appendChild(tr);
                     });
@@ -437,8 +490,8 @@
             .then(res => {
                 if (res.success) {
                     const d = res.data;
-                    document.getElementById('resumen-int-comp').innerText = `S/ ${d.interes_compensatorio.toFixed(2)}`;
-                    document.getElementById('resumen-total').innerText = `S/ ${d.total_pactado.toFixed(2)}`;
+                    document.getElementById('resumen-int-comp').innerText = `${s} ${d.interes_compensatorio.toFixed(2)}`;
+                    document.getElementById('resumen-total').innerText = `${s} ${d.total_pactado.toFixed(2)}`;
                     document.getElementById('badge-corte').innerText = d.es_post_corte ? "POST-CORTE" : "PRE-CORTE";
                     document.getElementById('badge-corte').className = d.es_post_corte ? 
                         "text-[10px] font-bold px-1.5 py-0.5 rounded-xs bg-amber-100 text-amber-800 font-mono" : 
@@ -448,5 +501,7 @@
             });
         }
     }
+
+    document.addEventListener('DOMContentLoaded', actualizarCompatibilidadProductos);
 </script>
 {% endblock %}

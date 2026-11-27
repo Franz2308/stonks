@@ -48,17 +48,24 @@
                     <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Plazo (Cuotas Mensuales)</label>
                     <input type="number" id="sf-cuotas" value="3" min="1" max="24" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs font-mono font-bold">
                 </div>
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tipo Tasa</label>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tipo Tasa</label>
                         <select id="sf-tipo-tasa" class="w-full px-2 py-1.5 rounded-xs border border-slate-300 text-xs bg-white font-sans">
                             <option value="TEA">TEA (Efectiva)</option>
                             <option value="TNA">TNA (Nominal)</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tasa Anual (%)</label>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tasa (%)</label>
                         <input type="number" id="sf-tasa-val" value="24.0" step="0.1" class="w-full px-2 py-1.5 rounded-xs border border-slate-300 text-xs font-mono font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-1">Cap. TNA</label>
+                        <select id="sf-cap-tasa" class="w-full px-2 py-1.5 rounded-xs border border-slate-300 text-xs bg-white font-sans">
+                            <option value="Diaria">Diaria (360)</option>
+                            <option value="Mensual">Mensual (12)</option>
+                        </select>
                     </div>
                 </div>
                 <div>
@@ -152,17 +159,26 @@
             </div>
 
             <div class="p-4 rounded-xs bg-slate-50 border border-slate-300 space-y-2.5 font-mono text-xs">
-                <div class="flex justify-between border-b border-slate-200 pb-2">
+                <div class="flex justify-between items-center border-b border-slate-200 pb-2">
                     <span class="font-sans text-[11px] text-slate-600 font-bold uppercase">Tasa Efectiva Diaria (TED):</span>
-                    <strong id="st-ted" class="text-slate-900">0.059808%</strong>
+                    <div class="text-right">
+                        <strong id="st-ted" class="text-slate-900 block">0.0598083%</strong>
+                        <span id="st-ted-raw" class="text-[10px] text-slate-500">Factor: 0.00059808</span>
+                    </div>
                 </div>
-                <div class="flex justify-between border-b border-slate-200 pb-2">
+                <div class="flex justify-between items-center border-b border-slate-200 pb-2">
                     <span class="font-sans text-[11px] text-slate-600 font-bold uppercase">Tasa Efectiva Mensual (TEM, 30 días):</span>
-                    <strong id="st-tem" class="text-blue-700 font-bold">1.8087%</strong>
+                    <div class="text-right">
+                        <strong id="st-tem" class="text-blue-700 font-bold block">1.8087582%</strong>
+                        <span id="st-tem-raw" class="text-[10px] text-slate-500">Factor: 0.01808758</span>
+                    </div>
                 </div>
-                <div class="flex justify-between">
+                <div class="flex justify-between items-center">
                     <span class="font-sans text-[11px] text-slate-600 font-bold uppercase">TEA Equivalente Resultante:</span>
-                    <strong id="st-tea" class="text-emerald-700 font-bold">24.0000%</strong>
+                    <div class="text-right">
+                        <strong id="st-tea" class="text-emerald-700 font-bold block">24.0000000%</strong>
+                        <span id="st-tea-raw" class="text-[10px] text-slate-500">Factor: 0.24000000</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -198,8 +214,32 @@
                     <input type="date" id="fm-freal" value="2026-10-05" onchange="calcularFinDeMesSim()" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs font-mono text-red-700 font-bold">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">TEA Moratoria Anual (%)</label>
-                    <input type="number" id="fm-tasa-mora" value="5.0" step="0.5" onchange="calcularFinDeMesSim()" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs font-mono">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tasa Compensatoria (%)</label>
+                    <div class="grid grid-cols-3 gap-1">
+                        <select id="fm-tipo-comp" onchange="calcularFinDeMesSim()" class="px-1.5 py-1.5 rounded-xs border border-slate-300 text-xs bg-white font-mono">
+                            <option value="TEA">TEA</option>
+                            <option value="TNA">TNA</option>
+                        </select>
+                        <input type="number" id="fm-tasa-comp" value="24.0" step="0.5" onchange="calcularFinDeMesSim()" class="px-2 py-1.5 rounded-xs border border-slate-300 text-xs font-mono font-bold">
+                        <select id="fm-cap-comp" onchange="calcularFinDeMesSim()" class="px-1.5 py-1.5 rounded-xs border border-slate-300 text-xs bg-white font-mono">
+                            <option value="Diaria">360</option>
+                            <option value="Mensual">12</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tasa Moratoria Anual (%)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <select id="fm-tipo-mora" onchange="calcularFinDeMesSim()" class="px-2 py-1.5 rounded-xs border border-slate-300 text-xs bg-white font-mono">
+                            <option value="TEA">TEA</option>
+                            <option value="TNA">TNA</option>
+                        </select>
+                        <input type="number" id="fm-tasa-mora" value="5.0" step="0.5" onchange="calcularFinDeMesSim()" class="px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs font-mono text-red-700 font-bold">
+                        <select id="fm-cap-mora" onchange="calcularFinDeMesSim()" class="px-2 py-1.5 rounded-xs border border-slate-300 text-xs bg-white font-mono">
+                            <option value="Diaria">Cap. Diaria (360)</option>
+                            <option value="Mensual">Cap. Mensual (12)</option>
+                        </select>
+                    </div>
                 </div>
             </div>
 
@@ -262,6 +302,7 @@
         const cuotas = document.getElementById('sf-cuotas').value;
         const tipoTasa = document.getElementById('sf-tipo-tasa').value;
         const tasaVal = document.getElementById('sf-tasa-val').value;
+        const capTasa = document.getElementById('sf-cap-tasa').value;
         const cok = document.getElementById('sf-cok').value;
 
         fetch("{{ url_for('api_simular_frances') }}", {
@@ -275,7 +316,7 @@
                 num_cuotas: cuotas,
                 tipo_tasa: tipoTasa,
                 valor_tasa: tasaVal,
-                capitalizacion: "Diaria",
+                capitalizacion: capTasa,
                 cok_anual: cok
             })
         })
@@ -324,8 +365,11 @@
         .then(res => {
             if (res.success) {
                 document.getElementById('st-ted').innerText = res.ted_pct;
+                document.getElementById('st-ted-raw').innerText = `Factor: ${res.ted}`;
                 document.getElementById('st-tem').innerText = res.tem_pct;
+                document.getElementById('st-tem-raw').innerText = `Factor: ${res.tem}`;
                 document.getElementById('st-tea').innerText = res.tea_pct;
+                document.getElementById('st-tea-raw').innerText = `Factor: ${res.tea_equivalente}`;
             }
         });
     }
@@ -336,7 +380,12 @@
         const fcorte = document.getElementById('fm-fcorte').value;
         const fpago = document.getElementById('fm-fpago').value;
         const freal = document.getElementById('fm-freal').value;
+        const tipoComp = document.getElementById('fm-tipo-comp').value;
+        const tasaComp = document.getElementById('fm-tasa-comp').value;
+        const capComp = document.getElementById('fm-cap-comp').value;
+        const tipoMora = document.getElementById('fm-tipo-mora').value;
         const tmora = document.getElementById('fm-tasa-mora').value;
+        const capMora = document.getElementById('fm-cap-mora').value;
 
         fetch("{{ url_for('api_simular_fin_de_mes') }}", {
             method: "POST",
@@ -346,11 +395,13 @@
                 fecha_compra: fcompra,
                 fecha_corte: fcorte,
                 fecha_pago_pactada: fpago,
-                tipo_tasa: "TEA",
-                valor_tasa: 24.0,
-                capitalizacion: "Diaria",
+                tipo_tasa: tipoComp,
+                valor_tasa: tasaComp,
+                capitalizacion: capComp,
                 fecha_pago_real: freal,
-                tasa_mora: tmora
+                tipo_tasa_mora: tipoMora,
+                tasa_mora: tmora,
+                cap_mora: capMora
             })
         })
         .then(res => res.json())

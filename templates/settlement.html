@@ -60,13 +60,13 @@
                             {{ l.fecha_pago_pactada }}
                         </td>
                         <td class="px-3 py-2 text-right text-slate-700 font-mono">
-                            {{ l.subtotal_capital | moneda }}
+                            {{ l.subtotal_capital | moneda(l.moneda) }}
                         </td>
                         <td class="px-3 py-2 text-right text-emerald-700 font-bold font-mono">
-                            {{ l.total_interes_compensatorio | moneda }}
+                            {{ l.total_interes_compensatorio | moneda(l.moneda) }}
                         </td>
                         <td class="px-3 py-2 text-right font-black text-[#1a365d] text-sm font-mono">
-                            {{ l.total_exigible | moneda }}
+                            {{ l.total_exigible | moneda(l.moneda) }}
                         </td>
                         <td class="px-3 py-2 text-center font-sans">
                             {% if l.estado == 'Pagado' and (l.dias_mora > 0 or l.total_interes_mora > 0) %}
@@ -134,9 +134,9 @@
 
             <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xs text-[10px] text-slate-600 space-y-1 font-mono">
                 <p><strong>Cálculo Automático:</strong></p>
-                <p>&bull; Filtra compras de fin de mes previas a la fecha de corte.</p>
-                <p>&bull; Aplica la tasa pactada hasta la fecha pactada de pago.</p>
-                <p>&bull; Difiere compras post-corte al siguiente ciclo.</p>
+                <p>&bull; Consolida compras Fin de Mes del período y post-corte vencidas del mes previo.</p>
+                <p>&bull; Incluye las cuotas del Método Francés con vencimiento en este ciclo.</p>
+                <p>&bull; Difiere compras post-corte actuales al siguiente período.</p>
             </div>
 
             <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">

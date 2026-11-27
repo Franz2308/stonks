@@ -25,19 +25,19 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="card-bundlerock p-3">
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 font-mono block">Límite Aprobado</span>
-            <div class="text-lg font-bold text-slate-900 mt-0.5 font-mono">{{ cliente.limite_credito | moneda }}</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5 font-mono">{{ cliente.limite_credito | moneda(cliente.moneda) }}</div>
             <p class="text-[10px] text-slate-400 mt-0.5">Línea de crédito autorizada</p>
         </div>
 
         <div class="card-bundlerock p-3">
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 font-mono block">Deuda Total Pendiente</span>
-            <div class="text-lg font-bold text-red-700 mt-0.5 font-mono">{{ deuda_total | moneda }}</div>
+            <div class="text-lg font-bold text-red-700 mt-0.5 font-mono">{{ deuda_total | moneda(cliente.moneda) }}</div>
             <p class="text-[10px] text-slate-400 mt-0.5">Saldo pendiente de liquidación</p>
         </div>
 
         <div class="card-bundlerock p-3">
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 font-mono block">Crédito Disponible</span>
-            <div class="text-lg font-bold text-emerald-700 mt-0.5 font-mono">{{ credito_disponible | moneda }}</div>
+            <div class="text-lg font-bold text-emerald-700 mt-0.5 font-mono">{{ credito_disponible | moneda(cliente.moneda) }}</div>
             <p class="text-[10px] text-slate-400 mt-0.5">Margen para nuevas compras</p>
         </div>
     </div>
@@ -78,9 +78,9 @@
                             <span class="px-1.5 py-0.5 border border-purple-200 bg-purple-50 text-purple-800 font-bold text-[10px]">{{ v.num_cuotas }} Cuotas</span>
                             {% endif %}
                         </td>
-                        <td class="px-3 py-2 text-right text-slate-700 font-mono">{{ v.monto_total_lista | moneda }}</td>
-                        <td class="px-3 py-2 text-right text-emerald-700 font-mono">{{ v.total_intereses | moneda }}</td>
-                        <td class="px-3 py-2 text-right font-bold text-slate-900 font-mono">{{ v.total_a_pagar | moneda }}</td>
+                        <td class="px-3 py-2 text-right text-slate-700 font-mono">{{ v.monto_total_lista | moneda(cliente.moneda) }}</td>
+                        <td class="px-3 py-2 text-right text-emerald-700 font-mono">{{ v.total_intereses | moneda(cliente.moneda) }}</td>
+                        <td class="px-3 py-2 text-right font-bold text-slate-900 font-mono">{{ v.total_a_pagar | moneda(cliente.moneda) }}</td>
                         <td class="px-3 py-2 text-center font-sans">
                             {% if v.estado == 'Pagado' %}
                             <span class="px-1.5 py-0.5 border border-emerald-300 bg-emerald-50 text-emerald-800 text-[10px] font-bold">Pagado</span>
@@ -130,16 +130,65 @@
                             <td class="px-3 py-2 text-slate-500">{{ q.num_ticket }}</td>
                             <td class="px-3 py-2 font-bold text-slate-800 font-sans">Cuota {{ q.numero_cuota }}</td>
                             <td class="px-3 py-2 text-slate-700">{{ q.fecha_vencimiento }}</td>
-                            <td class="px-3 py-2 text-right font-bold text-blue-700">{{ q.cuota | moneda }}</td>
-                            <td class="px-3 py-2 text-right text-slate-700">{{ q.amortizacion | moneda }}</td>
-                            <td class="px-3 py-2 text-right text-emerald-700">{{ q.interes | moneda }}</td>
-                            <td class="px-3 py-2 text-right text-slate-600">{{ q.saldo_final | moneda }}</td>
+                            <td class="px-3 py-2 text-right font-bold text-blue-700">{{ q.cuota | moneda(cliente.moneda) }}</td>
+                            <td class="px-3 py-2 text-right text-slate-700">{{ q.amortizacion | moneda(cliente.moneda) }}</td>
+                            <td class="px-3 py-2 text-right text-emerald-700">{{ q.interes | moneda(cliente.moneda) }}</td>
+                            <td class="px-3 py-2 text-right text-slate-600">{{ q.saldo_final | moneda(cliente.moneda) }}</td>
                             <td class="px-3 py-2 text-center font-sans">
                                 {% if q.estado == 'Pagada' %}
                                 <span class="px-1.5 py-0.5 border border-emerald-300 bg-emerald-50 text-emerald-800 text-[10px] font-bold">Pagada</span>
                                 {% else %}
                                 <span class="px-1.5 py-0.5 border border-amber-300 bg-amber-50 text-amber-800 text-[10px] font-bold">Pendiente</span>
                                 {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Listados de Pago / Estados de Cuenta -->
+        {% if liquidaciones %}
+        <div class="border-t border-slate-300">
+            <div class="card-header-bundlerock bg-slate-100 flex items-center justify-between">
+                <span class="flex items-center text-slate-800 font-sans">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 mr-1.5 text-indigo-700"></i>
+                    Mis Listados de Pago Emitidos al Corte
+                </span>
+                <span class="text-[10px] font-mono text-slate-400">Total: {{ liquidaciones | length }}</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-300 uppercase tracking-wider">
+                        <tr>
+                            <th class="px-3 py-2">Periodo / Corte</th>
+                            <th class="px-3 py-2">Fecha Pago</th>
+                            <th class="px-3 py-2 text-right">Capital</th>
+                            <th class="px-3 py-2 text-right">Interés</th>
+                            <th class="px-3 py-2 text-right">Total Exigible</th>
+                            <th class="px-3 py-2 text-center">Estado</th>
+                            <th class="px-3 py-2 text-right">Detalle</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        {% for l in liquidaciones %}
+                        <tr class="hover:bg-blue-50/40">
+                            <td class="px-3 py-2 font-bold text-slate-900">{{ l.periodo_mes_anio }}</td>
+                            <td class="px-3 py-2 text-slate-600">{{ l.fecha_pago_pactada }}</td>
+                            <td class="px-3 py-2 text-right">{{ l.subtotal_capital | moneda(cliente.moneda) }}</td>
+                            <td class="px-3 py-2 text-right text-emerald-700">{{ l.total_interes_compensatorio | moneda(cliente.moneda) }}</td>
+                            <td class="px-3 py-2 text-right font-bold text-[#1a365d]">{{ l.total_exigible | moneda(cliente.moneda) }}</td>
+                            <td class="px-3 py-2 text-center font-sans">
+                                {% if l.estado == 'Pagado' %}
+                                <span class="px-1.5 py-0.5 border border-emerald-300 bg-emerald-50 text-emerald-800 text-[10px] font-bold">Pagado</span>
+                                {% else %}
+                                <span class="px-1.5 py-0.5 border border-amber-300 bg-amber-50 text-amber-800 text-[10px] font-bold">Pendiente</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-3 py-2 text-right font-sans">
+                                <a href="{{ url_for('liquidacion_detalle', liq_id=l.id) }}" class="btn-win32 text-[10px] py-0.5 px-1.5">Ver Listado</a>
                             </td>
                         </tr>
                         {% endfor %}

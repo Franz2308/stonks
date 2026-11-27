@@ -41,8 +41,10 @@
                                 data-total="{{ p.total_exigible }}"
                                 data-pago-pactada="{{ p.fecha_pago_pactada }}"
                                 data-tasa-mora="{{ p.tasa_mora }}"
-                                data-tipo-mora="{{ p.tipo_tasa_mora }}">
-                            {{ p.cliente_nombre }} &bull; Periodo {{ p.periodo_mes_anio }} &bull; S/ {{ p.total_exigible | round(2) }} (Vence: {{ p.fecha_pago_pactada }})
+                                data-tipo-mora="{{ p.tipo_tasa_mora }}"
+                                data-cap-mora="{{ p.cap_mora }}"
+                                data-moneda="{{ p.moneda | simbolo_moneda }}">
+                            {{ p.cliente_nombre }} &bull; Periodo {{ p.periodo_mes_anio }} &bull; {{ p.total_exigible | moneda(p.moneda) }} (Vence: {{ p.fecha_pago_pactada }})
                         </option>
                         {% endfor %}
                     </select>
@@ -112,6 +114,7 @@
                             <th class="px-3 py-2 text-right">Interés</th>
                             <th class="px-3 py-2 text-right">Capital</th>
                             <th class="px-3 py-2 text-right">Total Pagado</th>
+                            <th class="px-3 py-2 text-right">Comprobante</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200 text-xs">
@@ -122,14 +125,20 @@
                                 <div class="text-[10px] text-slate-400">{{ pg.fecha_pago }}</div>
                             </td>
                             <td class="px-3 py-2 font-bold text-slate-800">{{ pg.cliente_nombre }}</td>
-                            <td class="px-3 py-2 text-right text-red-700 font-bold font-mono">{{ pg.abono_mora | moneda }}</td>
-                            <td class="px-3 py-2 text-right text-emerald-700 font-bold font-mono">{{ pg.abono_compensatorio | moneda }}</td>
-                            <td class="px-3 py-2 text-right text-slate-700 font-mono">{{ pg.abono_capital | moneda }}</td>
-                            <td class="px-3 py-2 text-right font-bold text-slate-900 font-mono">{{ pg.monto_total_pagado | moneda }}</td>
+                            <td class="px-3 py-2 text-right text-red-700 font-bold font-mono">{{ pg.abono_mora | moneda(pg.moneda) }}</td>
+                            <td class="px-3 py-2 text-right text-emerald-700 font-bold font-mono">{{ pg.abono_compensatorio | moneda(pg.moneda) }}</td>
+                            <td class="px-3 py-2 text-right text-slate-700 font-mono">{{ pg.abono_capital | moneda(pg.moneda) }}</td>
+                            <td class="px-3 py-2 text-right font-bold text-slate-900 font-mono">{{ pg.monto_total_pagado | moneda(pg.moneda) }}</td>
+                            <td class="px-3 py-2 text-right">
+                                <a href="{{ url_for('cobranza_recibo', pago_id=pg.id) }}" class="btn-win32 text-[10px] py-0.5 px-1.5">
+                                    <i data-lucide="printer" class="w-3 h-3"></i>
+                                    <span>Recibo</span>
+                                </a>
+                            </td>
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="6" class="px-3 py-6 text-center text-slate-400 font-sans">No se han registrado cobros en caja todavía.</td>
+                            <td colspan="7" class="px-3 py-6 text-center text-slate-400 font-sans">No se han registrado cobros en caja todavía.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -164,7 +173,9 @@
             totalBase: parseFloat(opt.dataset.total),
             pagoPactada: opt.dataset.pagoPactada,
             tasaMora: parseFloat(opt.dataset.tasaMora),
-            tipoMora: opt.dataset.tipoMora
+            tipoMora: opt.dataset.tipoMora || 'TEA',
+            capMora: opt.dataset.capMora || 'Diaria',
+            simbolo: opt.dataset.moneda || 'S/'
         };
 
         panel.classList.remove('hidden');
@@ -172,19 +183,30 @@
         recalcularMora();
     }
 
+    function calcularTedMoraJS(tipo, tasaAnual, cap) {
+        if (String(tipo).toUpperCase() === 'TNA') {
+            const c = String(cap).toLowerCase();
+            if (c.includes('mensual') || c === '12') {
+                return Math.pow(1.0 + tasaAnual / 12.0, 1.0 / 30.0) - 1.0;
+            }
+            return tasaAnual / 360.0;
+        }
+        return Math.pow(1.0 + tasaAnual, 1.0 / 360.0) - 1.0;
+    }
+
     function recalcularMora() {
         if (!liqActual) return;
 
         const fPactada = new Date(liqActual.pagoPactada + 'T00:00:00');
         const fReal = new Date(document.getElementById('fecha-pago').value + 'T00:00:00');
+        const s = liqActual.simbolo;
 
         let diasMora = 0;
         let intMora = 0.0;
 
         if (fReal > fPactada) {
             diasMora = Math.round((fReal - fPactada) / (1000 * 60 * 60 * 24));
-            // TED mora = (1 + TEA_mora)^(1/360) - 1
-            const tedMora = Math.pow(1.0 + liqActual.tasaMora, 1.0 / 360.0) - 1.0;
+            const tedMora = calcularTedMoraJS(liqActual.tipoMora, liqActual.tasaMora, liqActual.capMora);
             intMora = liqActual.totalBase * (Math.pow(1.0 + tedMora, diasMora) - 1.0);
             intMora = Math.round(intMora * 100) / 100;
         }
@@ -192,10 +214,10 @@
         const totalExigible = Math.round((liqActual.totalBase + intMora) * 100) / 100;
 
         document.getElementById('txt-dias-mora').innerText = diasMora;
-        document.getElementById('prev-mora').innerText = `S/ ${intMora.toFixed(2)}`;
-        document.getElementById('prev-comp').innerText = `S/ ${liqActual.comp.toFixed(2)}`;
-        document.getElementById('prev-cap').innerText = `S/ ${liqActual.capital.toFixed(2)}`;
-        document.getElementById('prev-total').innerText = `S/ ${totalExigible.toFixed(2)}`;
+        document.getElementById('prev-mora').innerText = `${s} ${intMora.toFixed(2)}`;
+        document.getElementById('prev-comp').innerText = `${s} ${liqActual.comp.toFixed(2)}`;
+        document.getElementById('prev-cap').innerText = `${s} ${liqActual.capital.toFixed(2)}`;
+        document.getElementById('prev-total').innerText = `${s} ${totalExigible.toFixed(2)}`;
 
         // Prellenar monto
         document.getElementById('monto-pagado').value = totalExigible.toFixed(2);

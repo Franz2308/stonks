@@ -147,5 +147,44 @@ class TestFinancialEngine(unittest.TestCase):
         self.assertEqual(res["remanente_compensatorio"], 0.0)
         self.assertEqual(res["remanente_capital"], 0.0)
 
+    def test_cuotas_post_corte_traslada_gracia(self):
+        """
+        Si una compra en cuotas se realiza después del corte mensual,
+        el ciclo de gracia se traslada al día de pago del mes siguiente.
+        """
+        res = calcular_metodo_frances_con_gracia(
+            capital_inicial=300.0,
+            fecha_compra="2026-09-22",
+            fecha_corte="2026-09-20",
+            primer_dia_pago_pactado="2026-09-26",
+            num_cuotas=3,
+            tipo_tasa_comp="TEA",
+            tasa_comp=0.24,
+            cok_anual=0.15
+        )
+        # Del 22 setiembre al 26 octubre = 34 días de gracia
+        self.assertEqual(res["dias_gracia"], 34)
+        self.assertEqual(res["cronograma"][0]["fecha_vencimiento"], "2026-11-25")
+
+    def test_mora_con_tna_diaria_y_mensual(self):
+        """
+        Numeral 6: la tasa moratoria pactada puede ser nominal (TNA) o efectiva (TEA).
+        """
+        res = calcular_compra_fin_de_mes(
+            capital=200.0,
+            fecha_compra="2026-09-10",
+            fecha_corte="2026-09-20",
+            fecha_pago_pactada="2026-09-26",
+            tipo_tasa_comp="TNA",
+            tasa_comp=0.24,
+            cap_comp="Diaria",
+            fecha_pago_real="2026-10-06",
+            tipo_tasa_mora="TNA",
+            tasa_mora=0.12,
+            cap_mora="Mensual"
+        )
+        self.assertEqual(res["dias_mora"], 10)
+        self.assertGreater(res["interes_mora"], 0.0)
+
 if __name__ == '__main__':
     unittest.main()

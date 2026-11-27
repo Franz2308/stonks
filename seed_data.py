@@ -200,6 +200,8 @@ def seed():
         tienda_pepe_id, cliente_juan_id, "2026-09", "2026-09-20", "2026-09-26",
         85.0, calc_mes["interes_compensatorio"], 0.0, calc_mes["total_pactado"], "Pendiente"
     ))
+    liq_1_id = cursor.lastrowid
+    cursor.execute("UPDATE ventas SET liquidacion_id = ? WHERE num_ticket = 'TKT-000102';", (liq_1_id,))
     
     conn.commit()
     conn.close()
