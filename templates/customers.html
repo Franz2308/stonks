@@ -126,7 +126,6 @@
                             data-tipo-mora="{{ c.tipo_tasa_mora }}"
                             data-tasa-mora="{{ (c.tasa_mora * 100) | round(4) }}"
                             data-cap-mora="{{ c.cap_mora }}"
-                            data-cok="{{ (c.cok_anual * 100) | round(4) }}"
                             class="text-[11px] font-bold text-slate-700 hover:text-blue-700 hover:underline cursor-pointer">
                         Editar
                     </button>
@@ -160,42 +159,42 @@
         <form action="{{ url_for('clientes_alta') }}" method="POST" class="mt-3.5 space-y-3">
             <div class="grid grid-cols-3 gap-2.5">
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Tipo Doc. *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Tipo Doc. * <span class="help-tip" data-tip="Documento oficial de identidad del cliente (DNI o Carnet de Extranjería).">?</span></label>
                     <select name="tipo_documento" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white">
                         <option value="DNI">DNI (8 dígitos)</option>
                         <option value="CE">Carnet Extranjería</option>
                     </select>
                 </div>
                 <div class="col-span-2">
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">N° Documento *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">N° Documento * <span class="help-tip" data-tip="Número único de documento; identifica al cliente en la cartera de la tienda.">?</span></label>
                     <input type="text" name="num_documento" required placeholder="45891234" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                 </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Nombres *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Nombres * <span class="help-tip" data-tip="Nombres completos del cliente particular.">?</span></label>
                     <input type="text" name="nombres" required placeholder="Ana María" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Apellidos *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Apellidos * <span class="help-tip" data-tip="Apellidos paterno y materno del cliente.">?</span></label>
                     <input type="text" name="apellidos" required placeholder="García Silva" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
                 </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Teléfono Celular *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Teléfono Celular * <span class="help-tip" data-tip="Número celular para recordatorios de fecha de corte y vencimiento.">?</span></label>
                     <input type="text" name="telefono" required placeholder="987654321" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Correo</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Correo <span class="help-tip" data-tip="Correo electrónico opcional; vincula al cliente con su portal web si ya está registrado.">?</span></label>
                     <input type="email" name="correo" placeholder="correo@dominio.com" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
                 </div>
             </div>
 
             <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Dirección de Residencia (Zona de Influencia) *</label>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Dirección de Residencia (Zona de Influencia) * <span class="help-tip" data-tip="Domicilio del cliente dentro del radio cercano al establecimiento comercial.">?</span></label>
                 <input type="text" name="direccion" required placeholder="Jr. Las Américas 456" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
             </div>
 
@@ -219,7 +218,7 @@
                         <input type="number" min="1" max="24" name="plazo_maximo_meses" required value="6" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Moneda</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Moneda <span class="help-tip" data-tip="Moneda pactada para la línea de crédito del cliente (Soles o Dólares).">?</span></label>
                         <select name="moneda" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
                             <option value="PEN">PEN (Soles)</option>
                             <option value="USD">USD ($)</option>
@@ -256,11 +255,11 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Valor Anual (%)</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Valor Anual (%) <span class="help-tip" data-tip="Porcentaje de interés compensatorio anual pactado en la línea de crédito.">?</span></label>
                         <input type="number" step="0.01" name="tasa_comp" required value="24.0" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono font-bold">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Cap. TNA</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Cap. TNA <span class="help-tip" data-tip="Frecuencia de capitalización usada solo cuando el tipo de tasa es Nominal (TNA).">?</span></label>
                         <select name="cap_comp" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
                             <option value="Diaria">Diaria (360)</option>
                             <option value="Mensual">Mensual (12)</option>
@@ -270,7 +269,7 @@
 
                 <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tipo Mora *</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tipo Mora * <span class="help-tip" data-tip="Régimen de la tasa moratoria (TEA o TNA) ante pagos fuera de plazo.">?</span></label>
                         <select name="tipo_tasa_mora" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
                             <option value="TEA">TEA</option>
                             <option value="TNA">TNA</option>
@@ -284,7 +283,7 @@
                         <input type="number" step="0.01" name="tasa_mora" required value="5.0" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono text-red-600 font-bold">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Cap. Mora</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Cap. Mora <span class="help-tip" data-tip="Período de capitalización si la tasa moratoria es nominal (TNA).">?</span></label>
                         <select name="cap_mora" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
                             <option value="Diaria">Diaria (360)</option>
                             <option value="Mensual">Mensual (12)</option>
@@ -292,18 +291,11 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">
-                        COK Comercio Anual (%)
-                        <span class="help-tip" data-tip="Costo de oportunidad del capital usado para evaluar el VAN del crédito.">?</span>
-                    </label>
-                    <input type="number" step="0.01" name="cok_anual" required value="15.0" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
-                </div>
-
                 <div class="pt-1">
                     <label class="flex items-center text-[11px] text-slate-700">
                         <input type="checkbox" name="crear_usuario_web" checked class="rounded-xs border-slate-300 text-blue-600 mr-1.5">
                         Generar cuenta de acceso web para consulta móvil del cliente (usuario: cli_DNI).
+                        <span class="help-tip ml-1" data-tip="Crea automáticamente credenciales de solo lectura para que el cliente revise sus deudas y cronogramas.">?</span>
                     </label>
                 </div>
             </div>
@@ -333,43 +325,43 @@
         <form id="form-editar-cliente" action="" method="POST" class="mt-3.5 space-y-3">
             <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Nombres *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Nombres * <span class="help-tip" data-tip="Nombres completos del cliente.">?</span></label>
                     <input type="text" id="ed-cli-nombres" name="nombres" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Apellidos *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Apellidos * <span class="help-tip" data-tip="Apellidos del cliente.">?</span></label>
                     <input type="text" id="ed-cli-apellidos" name="apellidos" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
                 </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Teléfono *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Teléfono * <span class="help-tip" data-tip="Teléfono celular actualizado del cliente.">?</span></label>
                     <input type="text" id="ed-cli-telefono" name="telefono" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Correo</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Correo <span class="help-tip" data-tip="Correo electrónico de contacto.">?</span></label>
                     <input type="email" id="ed-cli-correo" name="correo" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
                 </div>
             </div>
 
             <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Dirección *</label>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Dirección * <span class="help-tip" data-tip="Dirección domiciliaria en la zona de influencia.">?</span></label>
                 <input type="text" id="ed-cli-direccion" name="direccion" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
             </div>
 
             <div class="bg-slate-50 p-3 rounded-xs border border-slate-200 space-y-2">
                 <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Límite Crédito *</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Límite Crédito * <span class="help-tip" data-tip="Tope máximo de deuda que puede acumular el cliente.">?</span></label>
                         <input type="number" step="10.0" id="ed-cli-limite" name="limite_credito" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono font-bold text-blue-900">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Plazo Máx. (Meses)</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Plazo Máx. (Meses) <span class="help-tip" data-tip="Cantidad máxima de cuotas mensuales permitidas.">?</span></label>
                         <input type="number" min="1" max="24" id="ed-cli-plazo" name="plazo_maximo_meses" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Moneda</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Moneda <span class="help-tip" data-tip="Moneda contractual de la línea de crédito.">?</span></label>
                         <select id="ed-cli-moneda" name="moneda" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
                             <option value="PEN">PEN (Soles)</option>
                             <option value="USD">USD ($)</option>
@@ -379,29 +371,29 @@
 
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Día Corte *</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Día Corte * <span class="help-tip" data-tip="Día de cierre del periodo mensual de facturación.">?</span></label>
                         <input type="number" min="1" max="28" id="ed-cli-corte" name="dia_corte" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Día Pago *</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Día Pago * <span class="help-tip" data-tip="Día límite mensual de pago pactado sin mora.">?</span></label>
                         <input type="number" min="1" max="28" id="ed-cli-pago" name="dia_pago" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tasa Comp. *</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tasa Comp. * <span class="help-tip" data-tip="Régimen efectivo anual (TEA) o nominal anual (TNA).">?</span></label>
                         <select id="ed-cli-tipo-comp" name="tipo_tasa_comp" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
                             <option value="TEA">TEA</option>
                             <option value="TNA">TNA</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Valor Anual (%)</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Valor Anual (%) <span class="help-tip" data-tip="Porcentaje anual de tasa compensatoria.">?</span></label>
                         <input type="number" step="0.01" id="ed-cli-tasa-comp" name="tasa_comp" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono font-bold">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Cap. TNA</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Cap. TNA <span class="help-tip" data-tip="Capitalización aplicada si la tasa es nominal (TNA).">?</span></label>
                         <select id="ed-cli-cap-comp" name="cap_comp" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
                             <option value="Diaria">Diaria (360)</option>
                             <option value="Mensual">Mensual (12)</option>
@@ -411,28 +403,23 @@
 
                 <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tipo Mora *</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tipo Mora * <span class="help-tip" data-tip="Tipo de tasa moratoria contractual.">?</span></label>
                         <select id="ed-cli-tipo-mora" name="tipo_tasa_mora" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
                             <option value="TEA">TEA</option>
                             <option value="TNA">TNA</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tasa Mora (%)</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Tasa Mora (%) <span class="help-tip" data-tip="Porcentaje aplicado por atraso tras el vencimiento pactado.">?</span></label>
                         <input type="number" step="0.01" id="ed-cli-tasa-mora" name="tasa_mora" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono text-red-600 font-bold">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Cap. Mora</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Cap. Mora <span class="help-tip" data-tip="Capitalización de la tasa moratoria cuando es TNA.">?</span></label>
                         <select id="ed-cli-cap-mora" name="cap_mora" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white font-mono">
                             <option value="Diaria">Diaria (360)</option>
                             <option value="Mensual">Mensual (12)</option>
                         </select>
                     </div>
-                </div>
-
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">COK Comercio (%)</label>
-                    <input type="number" step="0.01" id="ed-cli-cok" name="cok_anual" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                 </div>
             </div>
 
@@ -485,7 +472,6 @@
         document.getElementById('ed-cli-tipo-mora').value = btn.dataset.tipoMora;
         document.getElementById('ed-cli-tasa-mora').value = btn.dataset.tasaMora;
         document.getElementById('ed-cli-cap-mora').value = btn.dataset.capMora;
-        document.getElementById('ed-cli-cok').value = btn.dataset.cok;
         document.getElementById('modal-editar-cliente').classList.remove('hidden');
     }
 </script>

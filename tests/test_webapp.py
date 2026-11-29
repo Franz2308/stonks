@@ -73,8 +73,7 @@ class TestStonksWebApp(unittest.TestCase):
             "primer_dia_pago": "2026-09-26",
             "num_cuotas": 3,
             "tipo_tasa": "TEA",
-            "valor_tasa": 24.0,
-            "cok_anual": 15.0
+            "valor_tasa": 24.0
         })
         self.assertEqual(res.status_code, 200)
         data = res.get_json()
@@ -163,8 +162,7 @@ class TestStonksWebApp(unittest.TestCase):
                 "cap_comp": "Diaria",
                 "tipo_tasa_mora": "TNA",
                 "tasa_mora": "8.0",
-                "cap_mora": "Diaria",
-                "cok_anual": "15.0"
+                "cap_mora": "Diaria"
             }, follow_redirects=True)
             self.assertEqual(res_ed.status_code, 200)
             self.assertIn(b"actualizadas correctamente", res_ed.data)
@@ -275,6 +273,21 @@ class TestStonksWebApp(unittest.TestCase):
         # Verificar al menos 7 decimales en el porcentaje (ej. 0.0598083%)
         self.assertEqual(len(d["ted_pct"].rstrip("%").split(".")[1]), 7)
         self.assertEqual(len(d["tem_pct"].rstrip("%").split(".")[1]), 7)
+
+    def test_13_esquema_decimal_sin_duplicacion(self):
+        from database import get_db_connection
+        conn = get_db_connection()
+        cols_ventas = {r["name"]: r["type"] for r in conn.execute("PRAGMA table_info(ventas)").fetchall()}
+        cols_detalles = {r["name"]: r["type"] for r in conn.execute("PRAGMA table_info(venta_detalles)").fetchall()}
+        cols_clientes = {r["name"]: r["type"] for r in conn.execute("PRAGMA table_info(clientes)").fetchall()}
+        conn.close()
+
+        self.assertNotIn("producto_id", cols_ventas)
+        self.assertNotIn("cok_anual", cols_clientes)
+        self.assertIn("precio_unitario", cols_detalles)
+        self.assertIn("DECIMAL", cols_ventas["monto_total_lista"].upper())
+        self.assertIn("DECIMAL", cols_detalles["precio_unitario"].upper())
+        self.assertIn("DECIMAL", cols_clientes["tasa_comp"].upper())
 
 if __name__ == '__main__':
     unittest.main()

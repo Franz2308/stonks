@@ -119,7 +119,7 @@
 
         <form action="{{ url_for('liquidaciones_generar') }}" method="POST" class="mt-3.5 space-y-3">
             <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Cliente Particular *</label>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Cliente Particular * <span class="help-tip" data-tip="Selecciona al cliente con compras o cuotas pendientes para emitir su estado mensual.">?</span></label>
                 <select name="cliente_id" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white">
                     {% for c in clientes %}
                     <option value="{{ c.id }}">{{ c.nombres }} {{ c.apellidos }} ({{ c.num_documento }}) - Corte: {{ c.dia_corte }}</option>
@@ -128,7 +128,7 @@
             </div>
 
             <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Periodo Mensual de Facturación *</label>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Periodo Mensual de Facturación * <span class="help-tip" data-tip="Mes y año (AAAA-MM) cuya fecha de corte consolida consumos y cuotas del periodo.">?</span></label>
                 <input type="month" name="periodo" required value="{{ now.strftime('%Y-%m') }}" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
             </div>
 

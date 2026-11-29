@@ -19,7 +19,7 @@ from database import get_db_connection, init_db
 from financial_engine import (
     convertir_a_ted, convertir_a_tem, convertir_ted_a_tea,
     calcular_compra_fin_de_mes, calcular_metodo_frances_con_gracia,
-    imputar_pago_segun_prelacion, calcular_van, calcular_tir,
+    imputar_pago_segun_prelacion,
     obtener_simbolo_moneda
 )
 
@@ -400,19 +400,19 @@ def store_dashboard():
     
     conn.close()
 
-    # Calcular TEA equivalente / TIR promedio real de la cartera de clientes de la tienda
+    # Calcular TEA equivalente promedio de la cartera de clientes de la tienda
     tasas_anuales = []
     for c in clientes:
         ted_c = convertir_a_ted(c["tipo_tasa_comp"], c["tasa_comp"], c["cap_comp"])
         tasas_anuales.append(convertir_ted_a_tea(ted_c) * 100.0)
-    tir_promedio = round(sum(tasas_anuales) / len(tasas_anuales), 2) if tasas_anuales else 0.0
+    tea_promedio = round(sum(tasas_anuales) / len(tasas_anuales), 2) if tasas_anuales else 0.0
     
     stats = {
         "total_clientes": len(clientes),
         "total_credito": total_credito_otorgado,
         "saldo_por_cobrar": total_saldo_por_cobrar,
         "intereses_ganados": total_intereses_ganados,
-        "tir_promedio": tir_promedio,
+        "tea_promedio": tea_promedio,
         "ventas_recientes": ventas[:5],
         "liquidaciones_pendientes": [l for l in liquidaciones if l["estado"] != "Pagado"]
     }
@@ -568,7 +568,6 @@ def clientes_alta():
     tipo_mora = request.form.get("tipo_tasa_mora", "TEA")
     tasa_mora = float(request.form.get("tasa_mora", 5.0)) / 100.0
     cap_mora = request.form.get("cap_mora", "Diaria")
-    cok_anual = float(request.form.get("cok_anual", 15.0)) / 100.0
     
     # Opcional: Crear o vincular usuario para el cliente
     crear_usuario = request.form.get("crear_usuario_web") == "on"
@@ -599,12 +598,12 @@ def clientes_alta():
             INSERT INTO clientes (
                 tienda_id, usuario_id, tipo_documento, num_documento, nombres, apellidos, direccion, telefono, correo,
                 moneda, limite_credito, plazo_maximo_meses, dia_corte, dia_pago,
-                tipo_tasa_comp, tasa_comp, cap_comp, tipo_tasa_mora, tasa_mora, cap_mora, cok_anual
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                tipo_tasa_comp, tasa_comp, cap_comp, tipo_tasa_mora, tasa_mora, cap_mora
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
         """, (
             tienda_id, user_id, tipo_doc, num_doc, nombres, apellidos, direccion, telefono, correo,
             moneda, limite, plazo_max, dia_corte, dia_pago,
-            tipo_comp, tasa_comp, cap_comp, tipo_mora, tasa_mora, cap_mora, cok_anual
+            tipo_comp, tasa_comp, cap_comp, tipo_mora, tasa_mora, cap_mora
         ))
         conn.commit()
         simb = obtener_simbolo_moneda(moneda)
@@ -645,20 +644,19 @@ def clientes_editar(cliente_id):
         tipo_mora = request.form.get("tipo_tasa_mora", cli["tipo_tasa_mora"])
         tasa_mora = float(request.form.get("tasa_mora", cli["tasa_mora"] * 100.0)) / 100.0
         cap_mora = request.form.get("cap_mora", cli["cap_mora"])
-        cok_anual = float(request.form.get("cok_anual", cli["cok_anual"] * 100.0)) / 100.0
 
         conn.execute("""
             UPDATE clientes
             SET nombres = ?, apellidos = ?, direccion = ?, telefono = ?, correo = ?,
                 moneda = ?, limite_credito = ?, plazo_maximo_meses = ?, dia_corte = ?, dia_pago = ?,
                 tipo_tasa_comp = ?, tasa_comp = ?, cap_comp = ?,
-                tipo_tasa_mora = ?, tasa_mora = ?, cap_mora = ?, cok_anual = ?
+                tipo_tasa_mora = ?, tasa_mora = ?, cap_mora = ?
             WHERE id = ? AND tienda_id = ?;
         """, (
             nombres, apellidos, direccion, telefono, correo,
             moneda, limite, plazo_max, dia_corte, dia_pago,
             tipo_comp, tasa_comp, cap_comp,
-            tipo_mora, tasa_mora, cap_mora, cok_anual,
+            tipo_mora, tasa_mora, cap_mora,
             cliente_id, tienda_id
         ))
         conn.commit()
@@ -791,8 +789,7 @@ def pos_credito():
                 num_cuotas=num_cuotas,
                 tipo_tasa_comp=cliente["tipo_tasa_comp"],
                 tasa_comp=cliente["tasa_comp"],
-                cap_comp=cliente["cap_comp"],
-                cok_anual=cliente["cok_anual"]
+                cap_comp=cliente["cap_comp"]
             )
             
             cursor.execute("""
@@ -1324,7 +1321,6 @@ def api_simular_frances():
         tipo_tasa = data.get("tipo_tasa", "TEA")
         tasa_val = float(data.get("valor_tasa", 24.0)) / 100.0
         cap_val = data.get("capitalizacion", "Diaria")
-        cok_val = float(data.get("cok_anual", 15.0)) / 100.0
         
         resultado = calcular_metodo_frances_con_gracia(
             capital_inicial=capital,
@@ -1334,8 +1330,7 @@ def api_simular_frances():
             num_cuotas=cuotas,
             tipo_tasa_comp=tipo_tasa,
             tasa_comp=tasa_val,
-            cap_comp=cap_val,
-            cok_anual=cok_val
+            cap_comp=cap_val
         )
         return jsonify({"success": True, "data": resultado})
     except Exception as e:

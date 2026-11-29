@@ -157,26 +157,26 @@
         <form action="{{ url_for('productos_alta') }}" method="POST" enctype="multipart/form-data" class="mt-3.5 space-y-3">
             <div class="grid grid-cols-3 gap-2.5">
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Código *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Código * <span class="help-tip" data-tip="Código SKU o identificador interno único del producto en catálogo.">?</span></label>
                     <input type="text" name="codigo" required placeholder="PROD-010" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                 </div>
                 <div class="col-span-2">
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Descripción *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Descripción * <span class="help-tip" data-tip="Nombre y presentación detallada del bien o servicio (ej. Arroz Superior 5 kg).">?</span></label>
                     <input type="text" name="descripcion" required placeholder="Descripción del producto o servicio" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
                 </div>
             </div>
 
             <div class="grid grid-cols-3 gap-2.5">
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Marca</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Marca <span class="help-tip" data-tip="Marca comercial del producto o Genérico si es a granel.">?</span></label>
                     <input type="text" name="marca" placeholder="Genérico" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Proveedor</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Proveedor <span class="help-tip" data-tip="Fabricante, distribuidor o elaboración propia del comercio.">?</span></label>
                     <input type="text" name="proveedor" placeholder="Propio" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">U. Medida *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">U. Medida * <span class="help-tip" data-tip="Unidad de comercialización (Unidad, Kg, Litro, Paquete, Servicio).">?</span></label>
                     <select name="unidad_medida" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white">
                         <option value="Unidad">Unidad</option>
                         <option value="Kilogramo">Kilogramo (kg)</option>
@@ -220,11 +220,11 @@
                 <span class="block text-[10px] font-bold uppercase text-slate-600">Imagen del Producto / Servicio (Numeral 2)</span>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
-                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Subir archivo local</label>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Subir archivo local <span class="help-tip" data-tip="Selecciona una fotografía JPG, PNG o WEBP desde tu equipo.">?</span></label>
                         <input type="file" name="imagen_archivo" accept="image/*" class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-xs file:border file:border-slate-300 file:text-[10px] file:font-semibold file:bg-white">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">O pegar URL de imagen</label>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">O pegar URL de imagen <span class="help-tip" data-tip="Alternativamente pega un enlace web público hacia la imagen del producto.">?</span></label>
                         <input type="url" name="imagen_url" placeholder="https://..." class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                     </div>
                 </div>
@@ -255,26 +255,26 @@
         <form id="form-editar-producto" action="" method="POST" enctype="multipart/form-data" class="mt-3.5 space-y-3">
             <div class="grid grid-cols-3 gap-2.5">
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Código *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Código * <span class="help-tip" data-tip="Código SKU o identificador interno del producto.">?</span></label>
                     <input type="text" id="ed-prod-codigo" name="codigo" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                 </div>
                 <div class="col-span-2">
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Descripción *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Descripción * <span class="help-tip" data-tip="Nombre y presentación detallada del bien o servicio.">?</span></label>
                     <input type="text" id="ed-prod-descripcion" name="descripcion" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
                 </div>
             </div>
 
             <div class="grid grid-cols-3 gap-2.5">
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Marca</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Marca <span class="help-tip" data-tip="Marca comercial del artículo.">?</span></label>
                     <input type="text" id="ed-prod-marca" name="marca" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Proveedor</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Proveedor <span class="help-tip" data-tip="Nombre del proveedor o productor.">?</span></label>
                     <input type="text" id="ed-prod-proveedor" name="proveedor" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">U. Medida *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">U. Medida * <span class="help-tip" data-tip="Unidad de comercialización aplicada en el POS.">?</span></label>
                     <select id="ed-prod-unidad" name="unidad_medida" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white">
                         <option value="Unidad">Unidad</option>
                         <option value="Lata">Lata</option>
@@ -293,15 +293,15 @@
 
             <div class="grid grid-cols-3 gap-2.5 bg-slate-50 p-2.5 rounded-xs border border-slate-200">
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">P. Contado (S/) *</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">P. Contado (S/) * <span class="help-tip" data-tip="Precio referencial en efectivo al momento.">?</span></label>
                     <input type="number" step="0.01" id="ed-prod-contado" name="precio_contado" required class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono font-bold">
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-blue-900 mb-0.5">P. Lista Crédito *</label>
+                    <label class="block text-[10px] font-bold uppercase text-blue-900 mb-0.5">P. Lista Crédito * <span class="help-tip" data-tip="Base de precio conservada al momento de generar futuras ventas a crédito.">?</span></label>
                     <input type="number" step="0.01" id="ed-prod-lista" name="precio_lista" required class="w-full px-2 py-1 rounded-sm border border-blue-400 text-xs font-mono font-black text-blue-900">
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Modalidad *</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Modalidad * <span class="help-tip" data-tip="Modalidades de crédito habilitadas para este producto.">?</span></label>
                     <select id="ed-prod-modalidad" name="modalidad_permitida" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs bg-white">
                         <option value="Ambas">Ambas</option>
                         <option value="Solo_Fin_De_Mes">Fin de Mes</option>
@@ -314,11 +314,11 @@
                 <span class="block text-[10px] font-bold uppercase text-slate-600">Actualizar Imagen (Opcional)</span>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
-                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Subir archivo nuevo</label>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Subir archivo nuevo <span class="help-tip" data-tip="Sube una nueva imagen para reemplazar la foto actual.">?</span></label>
                         <input type="file" name="imagen_archivo" accept="image/*" class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-xs file:border file:border-slate-300 file:text-[10px] file:font-semibold file:bg-white">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">URL de imagen</label>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">URL de imagen <span class="help-tip" data-tip="Enlace directo a una imagen pública en internet.">?</span></label>
                         <input type="text" id="ed-prod-imagen" name="imagen_url" class="w-full px-2 py-1 rounded-sm border border-slate-300 text-xs font-mono">
                     </div>
                 </div>

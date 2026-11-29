@@ -7,7 +7,6 @@ del Enunciado del Curso SI642 y el Anexo A:
 2. Período de gracia total capitalizada (Caso 15 set -> 26 set = 11 días).
 3. Método francés vencido simple ordinario en cuotas mensuales de 30 días.
 4. Cómputo de intereses moratorios e imputación legal de pagos (mora -> comp -> capital).
-5. Indicadores financieros: VAN, TIR y TCEA.
 """
 
 import unittest
@@ -15,7 +14,7 @@ from datetime import date
 from financial_engine import (
     convertir_a_ted, convertir_a_tem, convertir_ted_a_tea,
     calcular_compra_fin_de_mes, calcular_metodo_frances_con_gracia,
-    imputar_pago_segun_prelacion, calcular_van, calcular_tir
+    imputar_pago_segun_prelacion
 )
 
 class TestFinancialEngine(unittest.TestCase):
@@ -53,8 +52,7 @@ class TestFinancialEngine(unittest.TestCase):
             primer_dia_pago_pactado="2026-09-26",
             num_cuotas=3,
             tipo_tasa_comp="TEA",
-            tasa_comp=0.24,
-            cok_anual=0.15
+            tasa_comp=0.24
         )
         
         # 1. Validar días de gracia
@@ -73,9 +71,36 @@ class TestFinancialEngine(unittest.TestCase):
         # 4. Validar saldo final amortizado en 0.00
         self.assertEqual(res["cronograma"][2]["saldo_final"], 0.0)
         
-        # 5. Validar rentabilidad del comercio (TIR positiva y VAN coherente)
-        self.assertGreater(res["tir_anual"], 0.20)
-        self.assertGreater(res["van"], 0.0)
+        # 5. Validar ausencia de métricas excluidas (VAN, TIR, TCEA) y total coherente
+        self.assertNotIn("van", res)
+        self.assertNotIn("tir_anual", res)
+        self.assertNotIn("tcea", res)
+        self.assertGreater(res["total_a_pagar"], capital_inicial)
+
+    def test_juego_datos_2_tna_24_diaria(self):
+        """
+        Verifica el Juego de Datos de Prueba 2 del informe:
+        TNA 24% capitalización diaria (m=360), S/ 300, compra 15 set, corte 20 set, pago 26 set, 3 cuotas.
+        """
+        res = calcular_metodo_frances_con_gracia(
+            capital_inicial=300.0,
+            fecha_compra="2026-09-15",
+            fecha_corte="2026-09-20",
+            primer_dia_pago_pactado="2026-09-26",
+            num_cuotas=3,
+            tipo_tasa_comp="TNA",
+            tasa_comp=0.24,
+            cap_comp="Diaria"
+        )
+        self.assertAlmostEqual(res["tem_compensatoria"], 0.02019464, places=7)
+        self.assertEqual(res["capital_capitalizado"], 302.21)
+        self.assertEqual(res["cuota_mensual_fija"], 104.83)
+        self.assertEqual(res["total_a_pagar"], 314.50)
+        self.assertEqual(res["total_intereses"], 14.50)
+        self.assertEqual(res["cronograma"][0]["fecha_vencimiento"], "2026-10-26")
+        self.assertEqual(res["cronograma"][1]["fecha_vencimiento"], "2026-11-25")
+        self.assertEqual(res["cronograma"][2]["fecha_vencimiento"], "2026-12-25")
+        self.assertEqual(res["cronograma"][2]["saldo_final"], 0.0)
 
     def test_compra_fin_de_mes_pre_y_post_corte(self):
         """
@@ -159,8 +184,7 @@ class TestFinancialEngine(unittest.TestCase):
             primer_dia_pago_pactado="2026-09-26",
             num_cuotas=3,
             tipo_tasa_comp="TEA",
-            tasa_comp=0.24,
-            cok_anual=0.15
+            tasa_comp=0.24
         )
         # Del 22 setiembre al 26 octubre = 34 días de gracia
         self.assertEqual(res["dias_gracia"], 34)

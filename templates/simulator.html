@@ -31,46 +31,42 @@
                     <span>Parámetros del Préstamo</span>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Monto de la Compra (S/)</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Monto de la Compra (S/) <span class="help-tip" data-tip="Importe total de la compra a precio de lista que será financiado.">?</span></label>
                     <input type="number" id="sf-capital" value="300.0" step="10" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs font-mono font-bold">
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Fecha Compra</label>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Fecha Compra <span class="help-tip" data-tip="Día en que se realiza la compra al fiado para calcular el período de gracia.">?</span></label>
                         <input type="date" id="sf-fcompra" value="2026-09-15" class="w-full px-2 py-1.5 rounded-xs border border-slate-300 text-xs font-mono">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">1° Fecha Pago</label>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">1° Fecha Pago <span class="help-tip" data-tip="Fecha de cierre del período de gracia total antes de la primera cuota.">?</span></label>
                         <input type="date" id="sf-fpago" value="2026-09-26" class="w-full px-2 py-1.5 rounded-xs border border-slate-300 text-xs font-mono font-bold text-blue-700">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Plazo (Cuotas Mensuales)</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Plazo (Cuotas Mensuales) <span class="help-tip" data-tip="Número de cuotas mensuales constantes (mes comercial de 30 días).">?</span></label>
                     <input type="number" id="sf-cuotas" value="3" min="1" max="24" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs font-mono font-bold">
                 </div>
                 <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tipo Tasa</label>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tipo Tasa <span class="help-tip" data-tip="TEA = Efectiva Anual; TNA = Nominal Anual.">?</span></label>
                         <select id="sf-tipo-tasa" class="w-full px-2 py-1.5 rounded-xs border border-slate-300 text-xs bg-white font-sans">
                             <option value="TEA">TEA (Efectiva)</option>
                             <option value="TNA">TNA (Nominal)</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tasa (%)</label>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tasa (%) <span class="help-tip" data-tip="Valor porcentual anual de la tasa compensatoria.">?</span></label>
                         <input type="number" id="sf-tasa-val" value="24.0" step="0.1" class="w-full px-2 py-1.5 rounded-xs border border-slate-300 text-xs font-mono font-bold">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-1">Cap. TNA</label>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-1">Cap. TNA <span class="help-tip" data-tip="Frecuencia de capitalización si el tipo elegido es TNA.">?</span></label>
                         <select id="sf-cap-tasa" class="w-full px-2 py-1.5 rounded-xs border border-slate-300 text-xs bg-white font-sans">
                             <option value="Diaria">Diaria (360)</option>
                             <option value="Mensual">Mensual (12)</option>
                         </select>
                     </div>
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">COK Comercio Anual (%)</label>
-                    <input type="number" id="sf-cok" value="15.0" step="0.1" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs font-mono">
                 </div>
                 <button type="button" onclick="ejecutarSimulacionFrances()" class="btn-win32 btn-win32-primary w-full justify-center py-2 text-xs font-bold">
                     <i data-lucide="calculator" class="w-3.5 h-3.5 mr-1"></i>
@@ -101,9 +97,9 @@
                         <span class="text-[10px] text-slate-400 block">Cada 30 días</span>
                     </div>
                     <div class="bg-slate-50 p-2.5 rounded-xs border border-slate-300 text-center font-mono">
-                        <span class="text-[9px] font-bold uppercase text-slate-500 font-sans block">TIR Anual / VAN</span>
-                        <div id="res-tir" class="text-sm font-bold text-emerald-700">29.00%</div>
-                        <span id="res-van" class="text-[10px] text-emerald-800 font-semibold block">VAN: S/ 5.77</span>
+                        <span class="text-[9px] font-bold uppercase text-slate-500 font-sans block">Total a Pagar</span>
+                        <div id="res-total-pagar" class="text-sm font-bold text-emerald-700">S/ 312.97</div>
+                        <span id="res-total-int" class="text-[10px] text-emerald-800 font-semibold block">Int: S/ 12.97</span>
                     </div>
                 </div>
 
@@ -139,18 +135,18 @@
             
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Régimen de Tasa *</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Régimen de Tasa * <span class="help-tip" data-tip="Selecciona si la tasa base es Efectiva Anual (TEA) o Nominal Anual (TNA).">?</span></label>
                     <select id="st-tipo" onchange="convertirTasas()" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs bg-white font-sans">
                         <option value="TEA">TEA (Efectiva Anual)</option>
                         <option value="TNA">TNA (Nominal Anual)</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Valor Anual (%) *</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Valor Anual (%) * <span class="help-tip" data-tip="Tasa porcentual anual ingresada para calcular equivalencias diarias y mensuales.">?</span></label>
                     <input type="number" id="st-valor" value="24.0" step="0.0001" onchange="convertirTasas()" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs font-mono font-bold">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Cap. si es TNA</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Cap. si es TNA <span class="help-tip" data-tip="Período de capitalización (m=360 diaria o m=12 mensual) para tasas nominales.">?</span></label>
                     <select id="st-cap" onchange="convertirTasas()" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs bg-white font-sans">
                         <option value="Diaria">Diaria (m = 360)</option>
                         <option value="Mensual">Mensual (m = 12)</option>
@@ -194,27 +190,27 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Monto de la Compra (S/)</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Monto de la Compra (S/) <span class="help-tip" data-tip="Monto financiado al precio de lista del consumo en fin de mes.">?</span></label>
                     <input type="number" id="fm-capital" value="100.0" step="10" onchange="calcularFinDeMesSim()" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs font-mono font-bold">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Fecha de Compra</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Fecha de Compra <span class="help-tip" data-tip="Fecha de registro de la compra para evaluar si es pre-corte o post-corte.">?</span></label>
                     <input type="date" id="fm-fcompra" value="2026-09-12" onchange="calcularFinDeMesSim()" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs font-mono">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Fecha de Corte del Mes</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Fecha de Corte del Mes <span class="help-tip" data-tip="Fecha de cierre del ciclo; compras posteriores pasan al ciclo siguiente (+30 días).">?</span></label>
                     <input type="date" id="fm-fcorte" value="2026-09-20" onchange="calcularFinDeMesSim()" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs font-mono">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Fecha de Pago Pactada</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Fecha de Pago Pactada <span class="help-tip" data-tip="Día límite de pago sin morosidad definido para el ciclo actual.">?</span></label>
                     <input type="date" id="fm-fpago" value="2026-09-26" onchange="calcularFinDeMesSim()" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs font-mono font-bold text-blue-700">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Fecha Real de Pago (Para mora)</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Fecha Real de Pago (Para mora) <span class="help-tip" data-tip="Fecha efectiva en que paga el cliente; si excede la fecha pactada genera mora.">?</span></label>
                     <input type="date" id="fm-freal" value="2026-10-05" onchange="calcularFinDeMesSim()" class="w-full px-2.5 py-1.5 rounded-xs border border-slate-300 text-xs font-mono text-red-700 font-bold">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tasa Compensatoria (%)</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tasa Compensatoria (%) <span class="help-tip" data-tip="Tasa anual ordinaria devengada durante los días transcurridos hasta la fecha pactada.">?</span></label>
                     <div class="grid grid-cols-3 gap-1">
                         <select id="fm-tipo-comp" onchange="calcularFinDeMesSim()" class="px-1.5 py-1.5 rounded-xs border border-slate-300 text-xs bg-white font-mono">
                             <option value="TEA">TEA</option>
@@ -228,7 +224,7 @@
                     </div>
                 </div>
                 <div class="sm:col-span-2">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tasa Moratoria Anual (%)</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Tasa Moratoria Anual (%) <span class="help-tip" data-tip="Tasa de penalidad aplicada exclusivamente sobre la deuda vencida tras la fecha pactada.">?</span></label>
                     <div class="grid grid-cols-3 gap-2">
                         <select id="fm-tipo-mora" onchange="calcularFinDeMesSim()" class="px-2 py-1.5 rounded-xs border border-slate-300 text-xs bg-white font-mono">
                             <option value="TEA">TEA</option>
@@ -303,7 +299,6 @@
         const tipoTasa = document.getElementById('sf-tipo-tasa').value;
         const tasaVal = document.getElementById('sf-tasa-val').value;
         const capTasa = document.getElementById('sf-cap-tasa').value;
-        const cok = document.getElementById('sf-cok').value;
 
         fetch("{{ url_for('api_simular_frances') }}", {
             method: "POST",
@@ -316,8 +311,7 @@
                 num_cuotas: cuotas,
                 tipo_tasa: tipoTasa,
                 valor_tasa: tasaVal,
-                capitalizacion: capTasa,
-                cok_anual: cok
+                capitalizacion: capTasa
             })
         })
         .then(res => res.json())
@@ -328,8 +322,8 @@
                 document.getElementById('res-int-gracia').innerText = `+ S/ ${d.interes_gracia.toFixed(2)}`;
                 document.getElementById('res-cap-cap').innerText = `S/ ${d.capital_capitalizado.toFixed(2)}`;
                 document.getElementById('res-cuota-fija').innerText = `S/ ${d.cuota_mensual_fija.toFixed(2)}`;
-                document.getElementById('res-tir').innerText = `${(d.tir_anual * 100).toFixed(2)}% anual`;
-                document.getElementById('res-van').innerText = `VAN: S/ ${d.van.toFixed(2)}`;
+                document.getElementById('res-total-pagar').innerText = `S/ ${d.total_a_pagar.toFixed(2)}`;
+                document.getElementById('res-total-int').innerText = `Int: S/ ${d.total_intereses.toFixed(2)}`;
 
                 const tbody = document.getElementById('sf-tabla-body');
                 tbody.innerHTML = '';

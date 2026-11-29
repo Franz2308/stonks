@@ -7,17 +7,23 @@ Cumple con las directrices del curso SI642 y el Anexo A:
 - Conversión explícita entre tasas nominales y efectivas.
 - Método francés vencido simple ordinario con capitalización de periodo de gracia total.
 - Cálculo de intereses moratorios e imputación legal de pagos (mora -> compensatorio -> capital).
-- Evaluación financiera: VAN, TIR y TCEA.
-- Redondeo monetario a 2 decimales y tasas con precisión de al menos 7 decimales.
+- Redondeo monetario exacto (Decimal ROUND_HALF_UP) a 2 decimales y tasas con precisión de 8 decimales.
 """
 
 import math
+from decimal import Decimal, ROUND_HALF_UP
 from datetime import datetime, date, timedelta
 
 BASE_DIAS_ANUAL = 360
 DIAS_MES_COMERCIAL = 30
 DECIMALES_MONEDA = 2
 DECIMALES_TASA = 8
+
+
+def _rd(valor, decimales=DECIMALES_MONEDA):
+    """Redondeo decimal exacto (ROUND_HALF_UP) para evitar sesgos binarios de float."""
+    q = Decimal("1").scaleb(-int(decimales))
+    return float(Decimal(str(valor)).quantize(q, rounding=ROUND_HALF_UP))
 
 def obtener_simbolo_moneda(moneda="PEN"):
     """Devuelve el símbolo monetario correspondiente a PEN o USD."""
@@ -105,9 +111,9 @@ def calcular_compra_fin_de_mes(capital, fecha_compra, fecha_corte, fecha_pago_pa
     ted_comp = convertir_a_ted(tipo_tasa_comp, tasa_comp, cap_comp)
     # Interés compensatorio = Capital * ((1 + TED)^dias - 1)
     factor_comp = math.pow(1.0 + ted_comp, dias_credito) - 1.0
-    interes_compensatorio = round(capital * factor_comp, DECIMALES_MONEDA)
+    interes_compensatorio = _rd(capital * factor_comp)
     
-    total_a_pagar_pactado = round(capital + interes_compensatorio, DECIMALES_MONEDA)
+    total_a_pagar_pactado = _rd(capital + interes_compensatorio)
     
     # Evaluación de Mora
     dias_mora = 0
@@ -117,9 +123,9 @@ def calcular_compra_fin_de_mes(capital, fecha_compra, fecha_corte, fecha_pago_pa
         ted_mora = convertir_a_ted(tipo_tasa_mora, tasa_mora, cap_mora)
         # Mora se calcula sobre la deuda vencida exigible (capital + compensatorio)
         factor_mora = math.pow(1.0 + ted_mora, dias_mora) - 1.0
-        interes_mora = round(total_a_pagar_pactado * factor_mora, DECIMALES_MONEDA)
+        interes_mora = _rd(total_a_pagar_pactado * factor_mora)
         
-    total_exigible_con_mora = round(total_a_pagar_pactado + interes_mora, DECIMALES_MONEDA)
+    total_exigible_con_mora = _rd(total_a_pagar_pactado + interes_mora)
     
     return {
         "capital": capital,
@@ -136,8 +142,7 @@ def calcular_compra_fin_de_mes(capital, fecha_compra, fecha_corte, fecha_pago_pa
     }
 
 def calcular_metodo_frances_con_gracia(capital_inicial, fecha_compra, fecha_corte, primer_dia_pago_pactado,
-                                       num_cuotas, tipo_tasa_comp, tasa_comp, cap_comp="Diaria",
-                                       cok_anual=0.15):
+                                       num_cuotas, tipo_tasa_comp, tasa_comp, cap_comp="Diaria"):
     """
     Calcula el plan de pagos bajo el Método Francés Vencido Simple Ordinario (meses de 30 días).
     Incorpora la capitalización del periodo de gracia total entre fecha de compra y fecha de corte/pago
@@ -174,8 +179,8 @@ def calcular_metodo_frances_con_gracia(capital_inicial, fecha_compra, fecha_cort
     capital_capitalizado = capital_inicial
     if dias_gracia > 0:
         factor_gracia = math.pow(1.0 + ted_comp, dias_gracia) - 1.0
-        interes_gracia = round(capital_inicial * factor_gracia, DECIMALES_MONEDA)
-        capital_capitalizado = round(capital_inicial + interes_gracia, DECIMALES_MONEDA)
+        interes_gracia = _rd(capital_inicial * factor_gracia)
+        capital_capitalizado = _rd(capital_inicial + interes_gracia)
         
     # Método francés: Cuota C = P_cap * [TEM * (1 + TEM)^N] / [(1 + TEM)^N - 1]
     n = int(num_cuotas)
@@ -184,7 +189,7 @@ def calcular_metodo_frances_con_gracia(capital_inicial, fecha_compra, fecha_cort
     else:
         factor_recuperacion = 1.0 / n
         
-    cuota_fija = round(capital_capitalizado * factor_recuperacion, DECIMALES_MONEDA)
+    cuota_fija = _rd(capital_capitalizado * factor_recuperacion)
     
     # Construcción de la tabla de amortización
     cronograma = []
@@ -200,17 +205,17 @@ def calcular_metodo_frances_con_gracia(capital_inicial, fecha_compra, fecha_cort
         # Fecha de la cuota k (+30 días comerciales acumulados)
         fecha_cuota = fecha_base + timedelta(days=30 * k)
         
-        interes_k = round(saldo_vivo * tem_comp, DECIMALES_MONEDA)
+        interes_k = _rd(saldo_vivo * tem_comp)
         
         if k == n:
             # En la última cuota se amortiza exactamente el saldo remanente para cerrar en 0.00
             amortizacion_k = saldo_vivo
-            cuota_k = round(amortizacion_k + interes_k, DECIMALES_MONEDA)
+            cuota_k = _rd(amortizacion_k + interes_k)
             saldo_final = 0.0
         else:
-            amortizacion_k = round(cuota_fija - interes_k, DECIMALES_MONEDA)
+            amortizacion_k = _rd(cuota_fija - interes_k)
             cuota_k = cuota_fija
-            saldo_final = round(saldo_vivo - amortizacion_k, DECIMALES_MONEDA)
+            saldo_final = _rd(saldo_vivo - amortizacion_k)
             
         total_intereses += interes_k
         total_amortizado += amortizacion_k
@@ -218,30 +223,14 @@ def calcular_metodo_frances_con_gracia(capital_inicial, fecha_compra, fecha_cort
         cronograma.append({
             "numero_cuota": k,
             "fecha_vencimiento": fecha_cuota.strftime("%Y-%m-%d"),
-            "saldo_inicial": round(saldo_vivo, DECIMALES_MONEDA),
+            "saldo_inicial": _rd(saldo_vivo),
             "cuota": cuota_k,
             "interes": interes_k,
             "amortizacion": amortizacion_k,
-            "saldo_final": round(saldo_final, DECIMALES_MONEDA)
+            "saldo_final": _rd(saldo_final)
         })
         saldo_vivo = saldo_final
         
-    # Flujos de caja para VAN y TIR (desde la perspectiva del comercio)
-    # Flujo 0 = -capital_inicial (el comercio entrega la mercadería)
-    # Flujos k = +cuota_k
-    flujos = [-capital_inicial] + [c["cuota"] for c in cronograma]
-    
-    # Cálculo de TIR mensual y anualizada
-    tir_mensual = calcular_tir(flujos)
-    tir_anual = math.pow(1.0 + tir_mensual, 12.0) - 1.0 if tir_mensual is not None else None
-    
-    # Cálculo de VAN usando el COK mensual del comerciante
-    tem_cok = math.pow(1.0 + float(cok_anual), 30.0 / BASE_DIAS_ANUAL) - 1.0
-    van = calcular_van(tem_cok, flujos)
-    
-    # TCEA: Costo efectivo para el cliente (coincide con TIR anualizada del crédito)
-    tcea = tir_anual if tir_anual is not None else convertir_ted_a_tea(ted_comp)
-    
     return {
         "capital_original": capital_inicial,
         "dias_gracia": dias_gracia,
@@ -251,79 +240,10 @@ def calcular_metodo_frances_con_gracia(capital_inicial, fecha_compra, fecha_cort
         "ted_compensatoria": ted_comp,
         "tem_compensatoria": tem_comp,
         "cuota_mensual_fija": cuota_fija,
-        "total_intereses": round(total_intereses, DECIMALES_MONEDA),
-        "total_a_pagar": round(sum(c["cuota"] for c in cronograma), DECIMALES_MONEDA),
-        "cronograma": cronograma,
-        "flujos_caja": flujos,
-        "tir_mensual": round(tir_mensual, DECIMALES_TASA) if tir_mensual is not None else None,
-        "tir_anual": round(tir_anual, 6) if tir_anual is not None else None,
-        "van": round(van, DECIMALES_MONEDA),
-        "tcea": round(tcea, 6)
+        "total_intereses": _rd(total_intereses),
+        "total_a_pagar": _rd(sum(c["cuota"] for c in cronograma)),
+        "cronograma": cronograma
     }
-
-def calcular_van(tasa_descuento_periodica, flujos):
-    """
-    Calcula el Valor Actual Neto (VAN): VAN = sum(CF_t / (1 + r)^t)
-    """
-    r = float(tasa_descuento_periodica)
-    van = 0.0
-    for t, cf in enumerate(flujos):
-        van += cf / math.pow(1.0 + r, t)
-    return van
-
-def calcular_tir(flujos, max_iter=200, tolerancia=1e-7):
-    """
-    Calcula la Tasa Interna de Retorno (TIR) mediante el método de Newton-Raphson con fallback a bisección.
-    """
-    # Verificación de cambio de signo
-    tiene_pos = any(f > 0 for f in flujos)
-    tiene_neg = any(f < 0 for f in flujos)
-    if not (tiene_pos and tiene_neg):
-        return None
-        
-    # Aproximación inicial
-    r = 0.05
-    for _ in range(max_iter):
-        npv = 0.0
-        d_npv = 0.0
-        for t, cf in enumerate(flujos):
-            factor = math.pow(1.0 + r, t)
-            npv += cf / factor
-            if t > 0:
-                d_npv -= (t * cf) / (factor * (1.0 + r))
-                
-        if abs(npv) < tolerancia:
-            return r
-            
-        if abs(d_npv) < 1e-12:
-            break
-            
-        r_nuevo = r - npv / d_npv
-        if r_nuevo <= -1.0 or r_nuevo > 10.0:
-            break
-        r = r_nuevo
-
-    # Fallback por bisección en [-0.5, 3.0]
-    low, high = -0.5, 3.0
-    f_low = calcular_van(low, flujos)
-    f_high = calcular_van(high, flujos)
-    
-    if f_low * f_high > 0:
-        return None
-        
-    for _ in range(100):
-        mid = (low + high) / 2.0
-        f_mid = calcular_van(mid, flujos)
-        if abs(f_mid) < tolerancia or (high - low) < tolerancia:
-            return mid
-        if f_low * f_mid < 0:
-            high = mid
-            f_high = f_mid
-        else:
-            low = mid
-            f_low = f_mid
-            
-    return mid
 
 def imputar_pago_segun_prelacion(monto_pago, saldo_mora, saldo_compensatorio, saldo_capital):
     """
@@ -337,26 +257,26 @@ def imputar_pago_segun_prelacion(monto_pago, saldo_mora, saldo_compensatorio, sa
     # 1° Mora
     abono_mora = min(pago, float(saldo_mora))
     pago -= abono_mora
-    remanente_mora = round(float(saldo_mora) - abono_mora, DECIMALES_MONEDA)
+    remanente_mora = _rd(float(saldo_mora) - abono_mora)
     
     # 2° Interés compensatorio
     abono_comp = min(pago, float(saldo_compensatorio))
     pago -= abono_comp
-    remanente_comp = round(float(saldo_compensatorio) - abono_comp, DECIMALES_MONEDA)
+    remanente_comp = _rd(float(saldo_compensatorio) - abono_comp)
     
     # 3° Capital
     abono_capital = min(pago, float(saldo_capital))
     pago -= abono_capital
-    remanente_capital = round(float(saldo_capital) - abono_capital, DECIMALES_MONEDA)
+    remanente_capital = _rd(float(saldo_capital) - abono_capital)
     
     return {
-        "abono_mora": round(abono_mora, DECIMALES_MONEDA),
-        "abono_compensatorio": round(abono_comp, DECIMALES_MONEDA),
-        "abono_capital": round(abono_capital, DECIMALES_MONEDA),
+        "abono_mora": _rd(abono_mora),
+        "abono_compensatorio": _rd(abono_comp),
+        "abono_capital": _rd(abono_capital),
         "remanente_mora": remanente_mora,
         "remanente_compensatorio": remanente_comp,
         "remanente_capital": remanente_capital,
-        "excedente_no_aplicado": round(pago, DECIMALES_MONEDA)
+        "excedente_no_aplicado": _rd(pago)
     }
 
 if __name__ == "__main__":
@@ -369,13 +289,11 @@ if __name__ == "__main__":
         primer_dia_pago_pactado="2026-09-26",
         num_cuotas=3,
         tipo_tasa_comp="TEA",
-        tasa_comp=0.24, # 24% TEA
-        cok_anual=0.15
+        tasa_comp=0.24 # 24% TEA
     )
     print(f"Capital capitalizado con 11 días gracia: S/ {res['capital_capitalizado']}")
     print(f"Cuota fija mensual: S/ {res['cuota_mensual_fija']}")
     print(f"Total a pagar: S/ {res['total_a_pagar']}")
-    print(f"TIR anualizada comercio: {res['tir_anual'] * 100:.2f}%")
-    print(f"VAN al 15% COK: S/ {res['van']}")
+    print(f"Total intereses: S/ {res['total_intereses']}")
     for c in res['cronograma']:
         print(f"  Cuota {c['numero_cuota']} ({c['fecha_vencimiento']}): S/ {c['cuota']} (Amort: {c['amortizacion']}, Int: {c['interes']}, Saldo: {c['saldo_final']})")

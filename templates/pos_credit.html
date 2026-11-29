@@ -26,6 +26,7 @@
                     <div class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                         <i data-lucide="user-check" class="w-4 h-4 text-blue-700"></i>
                         <span>Paso 1: Seleccionar Cliente</span>
+                        <span class="help-tip" data-tip="Elige un cliente activo; el sistema carga automáticamente su límite disponible, tasa y días de corte/pago.">?</span>
                     </div>
                     
                     <div>
@@ -45,8 +46,7 @@
                                     data-tipo-comp="{{ c.tipo_tasa_comp }}"
                                     data-cap-comp="{{ c.cap_comp }}"
                                     data-tasa-mora="{{ c.tasa_mora }}"
-                                    data-tipo-mora="{{ c.tipo_tasa_mora }}"
-                                    data-cok="{{ c.cok_anual }}">
+                                    data-tipo-mora="{{ c.tipo_tasa_mora }}">
                                 {{ c.nombres }} {{ c.apellidos }} ({{ c.num_documento }}) - Disp: {{ disp | moneda(c.moneda) }}
                             </option>
                             {% endfor %}
@@ -130,15 +130,15 @@
                 <div class="card-bundlerock p-4 space-y-2">
                     <div class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                         <i data-lucide="calendar" class="w-4 h-4 text-blue-700"></i>
-                        Paso 3: Parámetros Temporales de la Transacción
+                        <span>Paso 3: Parámetros Temporales de la Transacción</span>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Fecha de Compra *</label>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Fecha de Compra * <span class="help-tip" data-tip="Fecha de registro de la compra; define si ingresa al corte actual o post-corte y calcula los días de gracia.">?</span></label>
                             <input type="date" id="fecha-compra" name="fecha_compra" value="{{ now.strftime('%Y-%m-%d') }}" onchange="recalcularTodo()" required class="w-full px-2.5 py-1.5 rounded-sm border border-slate-300 text-xs font-mono">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Hora de Compra *</label>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Hora de Compra * <span class="help-tip" data-tip="Hora exacta en que el cliente realiza el consumo en el establecimiento.">?</span></label>
                             <input type="time" name="hora_compra" value="{{ now.strftime('%H:%M:%S') }}" required class="w-full px-2.5 py-1.5 rounded-sm border border-slate-300 text-xs font-mono">
                         </div>
                     </div>
@@ -152,7 +152,8 @@
                 <div class="card-bundlerock p-4 space-y-3">
                     <div class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                         <i data-lucide="sliders" class="w-4 h-4 text-blue-700"></i>
-                        Paso 4: Modalidad de Amortización
+                        <span>Paso 4: Modalidad de Amortización</span>
+                        <span class="help-tip" data-tip="Fin de Mes consolida el consumo al cierre del periodo; En Cuotas aplica Método Francés con gracia total capitalizada.">?</span>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
@@ -310,8 +311,7 @@
             tasaComp: parseFloat(opt.dataset.tasaComp),
             tipoComp: opt.dataset.tipoComp,
             capComp: opt.dataset.capComp,
-            tasaMora: parseFloat(opt.dataset.tasaMora),
-            cok: parseFloat(opt.dataset.cok)
+            tasaMora: parseFloat(opt.dataset.tasaMora)
         };
 
         const s = clienteSeleccionado.simbolo;
@@ -440,8 +440,7 @@
                     num_cuotas: numCuotas,
                     tipo_tasa: clienteSeleccionado.tipoComp,
                     valor_tasa: clienteSeleccionado.tasaComp * 100,
-                    capitalizacion: clienteSeleccionado.capComp,
-                    cok_anual: clienteSeleccionado.cok * 100
+                    capitalizacion: clienteSeleccionado.capComp
                 })
             })
             .then(res => res.json())

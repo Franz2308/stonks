@@ -14,8 +14,8 @@ def seed():
     
     # Limpiar tablas existentes en orden inverso de dependencias
     tablas = [
-        "pagos_abonos", "liquidaciones_corte", "cuotas_cronograma", 
-        "venta_detalles", "ventas", "clientes", "productos", "tiendas", "usuarios"
+        "pagos_abonos", "cuotas_cronograma", "venta_detalles",
+        "ventas", "liquidaciones_corte", "clientes", "productos", "tiendas", "usuarios"
     ]
     for t in tablas:
         cursor.execute(f"DELETE FROM {t};")
@@ -86,15 +86,15 @@ def seed():
     # 4. Clientes de Bodega Don Pepe
     print("Registrando clientes y políticas de crédito...")
     clientes_pepe = [
-        # (tienda_id, usuario_id, tipo_doc, num_doc, nombres, apellidos, dir, tel, correo, mon, limite, plazo, corte, pago, tipo_comp, tasa_comp, cap_comp, tipo_mora, tasa_mora, cap_mora, cok)
-        (tienda_pepe_id, user_juan_id, "DNI", "45891234", "Juan", "Pérez Gómez", "Calle Los Sauces 142, San Miguel", "981234567", "juan.perez@gmail.com", "PEN", 800.0, 6, 20, 26, "TEA", 0.24, "Diaria", "TEA", 0.05, "Diaria", 0.15),
-        (tienda_pepe_id, user_maria_id, "DNI", "72345678", "María", "Rodríguez Silva", "Av. La Paz 650 Dpto 302, San Miguel", "982345678", "maria.rodriguez@gmail.com", "PEN", 500.0, 3, 20, 26, "TNA", 0.22, "Diaria", "TEA", 0.05, "Diaria", 0.15),
-        (tienda_pepe_id, user_carlos_id, "DNI", "10234567", "Carlos", "Mendoza López", "Pasaje San Lorenzo 118, San Miguel", "983456789", "carlos.mendoza@gmail.com", "PEN", 1200.0, 12, 15, 22, "TEA", 0.26, "Diaria", "TEA", 0.06, "Diaria", 0.15)
+        # (tienda_id, usuario_id, tipo_doc, num_doc, nombres, apellidos, dir, tel, correo, mon, limite, plazo, corte, pago, tipo_comp, tasa_comp, cap_comp, tipo_mora, tasa_mora, cap_mora)
+        (tienda_pepe_id, user_juan_id, "DNI", "45891234", "Juan", "Pérez Gómez", "Calle Los Sauces 142, San Miguel", "981234567", "juan.perez@gmail.com", "PEN", 800.0, 6, 20, 26, "TEA", 0.24, "Diaria", "TEA", 0.05, "Diaria"),
+        (tienda_pepe_id, user_maria_id, "DNI", "72345678", "María", "Rodríguez Silva", "Av. La Paz 650 Dpto 302, San Miguel", "982345678", "maria.rodriguez@gmail.com", "PEN", 500.0, 3, 20, 26, "TNA", 0.22, "Diaria", "TEA", 0.05, "Diaria"),
+        (tienda_pepe_id, user_carlos_id, "DNI", "10234567", "Carlos", "Mendoza López", "Pasaje San Lorenzo 118, San Miguel", "983456789", "carlos.mendoza@gmail.com", "PEN", 1200.0, 12, 15, 22, "TEA", 0.26, "Diaria", "TEA", 0.06, "Diaria")
     ]
     for c in clientes_pepe:
         cursor.execute("""
-            INSERT INTO clientes (tienda_id, usuario_id, tipo_documento, num_documento, nombres, apellidos, direccion, telefono, correo, moneda, limite_credito, plazo_maximo_meses, dia_corte, dia_pago, tipo_tasa_comp, tasa_comp, cap_comp, tipo_tasa_mora, tasa_mora, cap_mora, cok_anual)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            INSERT INTO clientes (tienda_id, usuario_id, tipo_documento, num_documento, nombres, apellidos, direccion, telefono, correo, moneda, limite_credito, plazo_maximo_meses, dia_corte, dia_pago, tipo_tasa_comp, tasa_comp, cap_comp, tipo_tasa_mora, tasa_mora, cap_mora)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
         """, c)
         
     cliente_juan_id = cursor.execute("SELECT id FROM clientes WHERE num_documento='45891234'").fetchone()[0]
@@ -116,8 +116,7 @@ def seed():
         primer_dia_pago_pactado="2026-09-26",
         num_cuotas=3,
         tipo_tasa_comp="TEA",
-        tasa_comp=0.24,
-        cok_anual=0.15
+        tasa_comp=0.24
     )
     
     cursor.execute("""
